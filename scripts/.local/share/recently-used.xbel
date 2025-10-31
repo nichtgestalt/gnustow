@@ -1,0 +1,1744 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xbel version="1.0"
+      xmlns:bookmark="http://www.freedesktop.org/standards/desktop-bookmarks"
+      xmlns:mime="http://www.freedesktop.org/standards/shared-mime-info"
+>
+  <bookmark href="file:///home/ghost/Advanced%20Usage%20%E2%80%94%20Nextcloud%20Client%20Manual%203.15.3%20documentation.pdf" added="2025-03-11T20:27:03.125638Z" modified="2025-10-31T12:00:43.060217Z" visited="2025-03-11T20:27:03.125646Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-10-31T12:00:43.060211Z" count="3"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/greetd%20%E2%80%93%20Gentoo%20Wiki.pdf" added="2025-03-12T08:02:02.471335Z" modified="2025-03-12T08:15:19.445917Z" visited="2025-03-12T08:02:02.471336Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-12T08:15:19.445915Z" count="3"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/greetd%20-%20ArchWiki.pdf" added="2025-03-12T08:03:27.871215Z" modified="2025-03-12T08:15:19.445900Z" visited="2025-03-12T08:03:27.871217Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-12T08:15:19.445895Z" count="3"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/greetd_5.pdf" added="2025-03-12T08:32:05.717771Z" modified="2025-03-12T08:32:05.717786Z" visited="2025-03-12T08:32:05.717774Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-12T08:32:05.717779Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/greetd.pdf" added="2025-03-12T08:33:00.253266Z" modified="2025-03-12T08:33:00.253278Z" visited="2025-03-12T08:33:00.253268Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-12T08:33:00.253272Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/river.pdf" added="2025-03-12T08:33:54.180570Z" modified="2025-03-12T08:33:54.180580Z" visited="2025-03-12T08:33:54.180572Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-12T08:33:54.180574Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/gtkgreet.pdf" added="2025-03-12T09:08:47.895582Z" modified="2025-03-12T09:08:47.895598Z" visited="2025-03-12T09:08:47.895584Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-12T09:08:47.895590Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/openmediavault_7.4.17-amd64.iso" added="2025-03-12T11:34:37.823836Z" modified="2025-03-12T11:38:29.867389Z" visited="2025-03-12T11:34:37.823872Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/vnd.efi.iso"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-12T11:38:29.867380Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/river_init.txt" added="2025-03-12T12:38:02.956565Z" modified="2025-03-12T12:38:02.956583Z" visited="2025-03-12T12:38:02.956571Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-12T12:38:02.956576Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/dot_profile.txt" added="2025-03-12T12:56:44.523488Z" modified="2025-03-12T12:57:01.651737Z" visited="2025-03-12T12:56:44.523495Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-12T12:57:01.651727Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/yambar_5.pdf" added="2025-03-12T14:37:12.658950Z" modified="2025-03-12T14:37:12.658975Z" visited="2025-03-12T14:37:12.658957Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-12T14:37:12.658966Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/yambar_decorations_5.pdf" added="2025-03-12T14:42:53.119308Z" modified="2025-03-12T14:42:53.119338Z" visited="2025-03-12T14:42:53.119314Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-12T14:42:53.119322Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/yambar_particles_5.pdf" added="2025-03-12T14:42:53.119362Z" modified="2025-03-12T14:42:53.119388Z" visited="2025-03-12T14:42:53.119371Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-12T14:42:53.119379Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/yambar_modules_5.pdf" added="2025-03-12T14:42:53.119404Z" modified="2025-03-12T14:42:53.119431Z" visited="2025-03-12T14:42:53.119408Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-12T14:42:53.119416Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/yambar_tags_5.pdf" added="2025-03-12T14:42:53.119441Z" modified="2025-03-12T14:42:53.119470Z" visited="2025-03-12T14:42:53.119451Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-12T14:42:53.119461Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/mounter.txt" added="2025-03-12T19:14:55.824384Z" modified="2025-03-12T19:14:55.824407Z" visited="2025-03-12T19:14:55.824390Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-12T19:14:55.824398Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/waypipe.pdf" added="2025-03-12T20:55:19.856488Z" modified="2025-03-12T20:55:19.856514Z" visited="2025-03-12T20:55:19.856494Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-12T20:55:19.856502Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/wlsunset.pdf" added="2025-03-13T07:54:25.974045Z" modified="2025-03-13T07:54:25.974053Z" visited="2025-03-13T07:54:25.974046Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-13T07:54:25.974049Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/river_config.txt" added="2025-03-13T08:36:10.649314Z" modified="2025-03-13T15:42:03.908673Z" visited="2025-03-13T08:36:10.649315Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-13T15:42:03.908670Z" count="5"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/wofi_5.pdf" added="2025-03-13T12:27:23.712447Z" modified="2025-03-13T12:27:23.712462Z" visited="2025-03-13T12:27:23.712449Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-13T12:27:23.712454Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/wofi.pdf" added="2025-03-13T12:27:23.712537Z" modified="2025-03-13T12:27:23.712599Z" visited="2025-03-13T12:27:23.712538Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-13T12:27:23.712541Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/wofi_7.pdf" added="2025-03-13T12:33:26.381424Z" modified="2025-03-13T12:33:26.381438Z" visited="2025-03-13T12:33:26.381426Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-13T12:33:26.381431Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/riverctl.pdf" added="2025-03-13T13:20:25.517389Z" modified="2025-03-13T15:03:44.247285Z" visited="2025-03-13T13:20:25.517390Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-13T15:03:44.247282Z" count="3"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/lf.pdf" added="2025-03-13T13:28:40.299113Z" modified="2025-03-13T13:28:40.299119Z" visited="2025-03-13T13:28:40.299114Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-13T13:28:40.299116Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/lf_preview.txt" added="2025-03-13T13:29:29.632536Z" modified="2025-03-13T13:29:29.632540Z" visited="2025-03-13T13:29:29.632536Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-13T13:29:29.632538Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/alacritty-bindings.pdf" added="2025-03-13T14:41:13.007442Z" modified="2025-03-13T14:41:13.007447Z" visited="2025-03-13T14:41:13.007443Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-13T14:41:13.007444Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Alacritty_website.pdf" added="2025-03-13T14:47:59.656427Z" modified="2025-03-13T14:49:03.588772Z" visited="2025-03-13T14:47:59.656429Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-13T14:49:03.588767Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/entr.pdf" added="2025-03-13T15:28:38.546522Z" modified="2025-03-13T15:28:38.546527Z" visited="2025-03-13T15:28:38.546523Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-13T15:28:38.546524Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/river_new_config.txt" added="2025-03-13T16:51:53.176203Z" modified="2025-03-13T18:02:25.567173Z" visited="2025-03-13T16:51:53.176204Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-13T18:02:25.567170Z" count="4"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/xremap-example-config.yml" added="2025-03-14T10:25:41.052277Z" modified="2025-03-14T10:25:41.404177Z" visited="2025-03-14T10:25:41.052278Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/yaml"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-14T10:25:41.404172Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/xremap-README.md" added="2025-03-14T10:26:44.162750Z" modified="2025-03-14T10:26:44.480040Z" visited="2025-03-14T10:26:44.162752Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-14T10:26:44.480037Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/xremap-keynames-scancodes.rs" added="2025-03-14T10:27:53.478532Z" modified="2025-03-14T10:27:53.792963Z" visited="2025-03-14T10:27:53.478534Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/rust"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-14T10:27:53.792958Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/xremap.d/xremap-example-config.yml.txt" added="2025-03-14T10:30:35.561363Z" modified="2025-03-14T10:30:35.561368Z" visited="2025-03-14T10:30:35.561364Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-14T10:30:35.561365Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/xremap.d/xremap-README.md.txt" added="2025-03-14T10:30:35.561377Z" modified="2025-03-14T10:30:35.561380Z" visited="2025-03-14T10:30:35.561377Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-14T10:30:35.561378Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/xremap.d/xremap-keynames-scancodes.rs.txt" added="2025-03-14T10:30:35.561386Z" modified="2025-03-14T10:30:35.561390Z" visited="2025-03-14T10:30:35.561386Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-14T10:30:35.561388Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/mini.nvim.d/README.md.txt" added="2025-03-14T12:32:34.596869Z" modified="2025-03-14T12:32:34.955941Z" visited="2025-03-14T12:32:34.596871Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-14T12:32:34.955937Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/mini.nvim.d/mini-deps.md" added="2025-03-14T12:36:32.957175Z" modified="2025-03-14T12:37:40.820107Z" visited="2025-03-14T12:36:32.957177Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-14T12:37:40.820103Z" count="3"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/mini.nvim.d/zen-mode.md" added="2025-03-14T13:30:05.622084Z" modified="2025-03-14T13:30:16.762857Z" visited="2025-03-14T13:30:05.622086Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-14T13:30:16.762855Z" count="3"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/mini.nvim.d/mini-base16.md" added="2025-03-14T13:51:27.762243Z" modified="2025-03-14T13:51:43.508007Z" visited="2025-03-14T13:51:27.762245Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-14T13:51:43.508004Z" count="3"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/mini.nvim.d/mini-starter.md" added="2025-03-14T14:09:05.035748Z" modified="2025-03-14T14:09:13.627187Z" visited="2025-03-14T14:09:05.035749Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-14T14:09:13.627184Z" count="3"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/mini.nvim.d/mini-animate.md" added="2025-03-14T14:31:48.420365Z" modified="2025-03-14T14:37:19.062071Z" visited="2025-03-14T14:31:48.420366Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-14T14:37:19.062069Z" count="4"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/mini.nvim.d/mini-fuzzy.md" added="2025-03-14T14:48:33.285005Z" modified="2025-03-14T14:48:56.630158Z" visited="2025-03-14T14:48:33.285006Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-14T14:48:56.630155Z" count="3"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/init.txt" added="2025-03-15T06:59:51.256715Z" modified="2025-03-15T06:59:51.256721Z" visited="2025-03-15T06:59:51.256716Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-15T06:59:51.256718Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/man_pages.d/wayland/lswt.pdf" added="2025-03-16T13:45:19.202645Z" modified="2025-03-16T13:45:19.202672Z" visited="2025-03-16T13:45:19.202654Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-16T13:45:19.202663Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/neovim.txt" added="2025-03-16T14:18:15.061985Z" modified="2025-03-16T14:18:15.062013Z" visited="2025-03-16T14:18:15.061994Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-16T14:18:15.062003Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/part_01.txt" added="2025-03-16T14:24:40.412185Z" modified="2025-03-16T14:27:00.890440Z" visited="2025-03-16T14:24:40.412192Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-16T14:27:00.890429Z" count="3"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/part_00" added="2025-03-16T14:27:00.890350Z" modified="2025-03-16T14:27:00.890387Z" visited="2025-03-16T14:27:00.890358Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/octet-stream"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-16T14:27:00.890373Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/part_02" added="2025-03-16T14:27:00.890525Z" modified="2025-03-16T14:27:00.890555Z" visited="2025-03-16T14:27:00.890532Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/octet-stream"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-16T14:27:00.890543Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/man_pages.d/wlrctl.pdf" added="2025-03-16T21:05:49.359394Z" modified="2025-03-16T21:05:49.359400Z" visited="2025-03-16T21:05:49.359395Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-16T21:05:49.359397Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/bilder/diaawa5-4c7e7c82-256a-4d04-8129-389de8b7af35.jpg" added="2025-03-17T09:02:01.409230Z" modified="2025-05-20T15:43:22.902535Z" visited="2025-03-17T09:02:01.409232Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-20T15:43:22.902530Z" count="4"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/bilder/wallpaper/classic-art/wanderer-nebelmeer.jpg" added="2025-03-17T09:41:53.011417Z" modified="2025-03-17T09:41:53.011430Z" visited="2025-03-17T09:41:53.011419Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-17T09:41:53.011423Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/warty-final-ubuntu.png" added="2025-03-19T11:38:50.199359Z" modified="2025-03-19T11:38:50.562688Z" visited="2025-03-19T11:38:50.199361Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/png"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-19T11:38:50.562685Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/804hardy.png" added="2025-03-19T11:47:30.798838Z" modified="2025-03-19T11:47:31.168123Z" visited="2025-03-19T11:47:30.798840Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/png"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-19T11:47:31.168120Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Telegram%20Desktop/photo_2025-03-19_13-43-37.jpg" added="2025-03-19T12:44:16.047925Z" modified="2025-03-19T12:44:16.047933Z" visited="2025-03-19T12:44:16.047926Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-19T12:44:16.047929Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Telegram%20Desktop/photo_2025-03-19_13-43-40.jpg" added="2025-03-19T12:44:16.047952Z" modified="2025-03-19T12:44:16.047957Z" visited="2025-03-19T12:44:16.047952Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-19T12:44:16.047954Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/bilder/pngs/pngegg(2).png" added="2025-03-26T09:25:40.234605Z" modified="2025-03-26T09:25:40.234616Z" visited="2025-03-26T09:25:40.234606Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/png"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-26T09:25:40.234609Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/mx_VEPQarEo_Kj2R3dc8BHavoewtvo6qCDFhoWph5oS9uqCd7OJxacXYN1r5saNI0AZZ2t6_aqn8JsOJu3s_47J6HNak7uw19-5e532EV8dcBF3db8jXSHDQ8xHqOOm2IwaVeiFyDFNFmClFEBQZ38viQWrV5-b6C6d4yIIYAfU.webp" added="2025-03-31T16:31:03.008552Z" modified="2025-03-31T16:31:03.376510Z" visited="2025-03-31T16:31:03.008554Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/webp"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-03-31T16:31:03.376507Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/install-amd64-minimal-20250406T165023Z.iso" added="2025-04-11T13:56:56.826681Z" modified="2025-04-11T13:56:56.826686Z" visited="2025-04-11T13:56:56.826682Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/vnd.efi.iso"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-11T13:56:56.826684Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/livegui-amd64-20250406T165023Z.iso" added="2025-04-11T14:58:05.285945Z" modified="2025-04-11T14:58:05.285954Z" visited="2025-04-11T14:58:05.285947Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/vnd.efi.iso"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-11T14:58:05.285949Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Monk%20Mode%20Summary.pdf" added="2025-04-11T15:10:56.411618Z" modified="2025-04-11T15:10:56.411631Z" visited="2025-04-11T15:10:56.411619Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-11T15:10:56.411622Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/debian-live-12.10.0-amd64-standard.iso" added="2025-04-12T19:40:43.107438Z" modified="2025-04-12T19:40:43.107445Z" visited="2025-04-12T19:40:43.107439Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/vnd.efi.iso"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-12T19:40:43.107442Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/ce8c6d23-2142-419a-a359-5d076b80c226.jpg" added="2025-04-12T20:08:15.426229Z" modified="2025-04-12T20:08:15.816358Z" visited="2025-04-12T20:08:15.426230Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-12T20:08:15.816354Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/An_marie.pdf" added="2025-04-13T06:58:26.103847Z" modified="2025-04-13T06:58:26.103858Z" visited="2025-04-13T06:58:26.103848Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-13T06:58:26.103852Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/ubuntu-24.04.2-live-server-amd64.iso" added="2025-04-13T07:24:12.849208Z" modified="2025-04-13T07:24:12.849220Z" visited="2025-04-13T07:24:12.849210Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/vnd.efi.iso"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-13T07:24:12.849213Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/ReactOS-0.4.15-release-1-gdbb43bbaeb2-x86-iso.zip" added="2025-04-15T19:27:04.591514Z" modified="2025-04-15T19:27:04.591520Z" visited="2025-04-15T19:27:04.591514Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/zip"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-15T19:27:04.591517Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/alpine-extended-3.21.3-x86_64.iso" added="2025-04-16T14:34:51.019917Z" modified="2025-04-16T14:34:51.019923Z" visited="2025-04-16T14:34:51.019918Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/vnd.efi.iso"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-16T14:34:51.019920Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/onyx/royal_notes.md" added="2025-04-16T20:19:08.341242Z" modified="2025-04-16T20:19:08.341249Z" visited="2025-04-16T20:19:08.341243Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-16T20:19:08.341245Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/onyx/linux_royal.md" added="2025-04-16T20:19:50.397214Z" modified="2025-04-16T20:19:50.397221Z" visited="2025-04-16T20:19:50.397215Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-16T20:19:50.397217Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Liszt%20-%20Technische%20Studien.zip" added="2025-04-17T20:52:50.428675Z" modified="2025-04-17T20:52:50.428682Z" visited="2025-04-17T20:52:50.428676Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/zip"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-17T20:52:50.428678Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/void-live-x86_64-20250202-base.iso" added="2025-04-18T12:13:09.201909Z" modified="2025-04-18T12:13:09.201914Z" visited="2025-04-18T12:13:09.201910Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/vnd.efi.iso"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-18T12:13:09.201912Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/artix-base-dinit-20250407-x86_64.iso" added="2025-04-19T12:46:09.671689Z" modified="2025-04-19T12:46:09.671694Z" visited="2025-04-19T12:46:09.671690Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/vnd.efi.iso"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-19T12:46:09.671692Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/bilder/screenshots/swappy-20250420-110009.png" added="2025-04-20T09:33:05.174642Z" modified="2025-04-20T09:33:05.174655Z" visited="2025-04-20T09:33:05.174643Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/png"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-20T09:33:05.174646Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/odeandiefreude.jpg" added="2025-04-20T17:38:09.806469Z" modified="2025-04-20T17:38:10.135030Z" visited="2025-04-20T17:38:09.806470Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-20T17:38:10.135026Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Notizen/Aesthetics/Aufgerappelt.md" added="2025-04-20T20:07:32.117471Z" modified="2025-04-20T22:35:31.314080Z" visited="2025-04-20T20:07:32.117472Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-20T22:35:31.314074Z" count="3"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/man_pages.d/labwc-actions.pdf" added="2025-04-23T16:03:41.034911Z" modified="2025-04-23T16:03:41.034935Z" visited="2025-04-23T16:03:41.034918Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-23T16:03:41.034926Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/man_pages.d/labwc-menu.pdf" added="2025-04-23T16:03:41.034954Z" modified="2025-04-23T16:03:41.034975Z" visited="2025-04-23T16:03:41.034957Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-23T16:03:41.034965Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/man_pages.d/labwc-config.pdf" added="2025-04-23T16:03:41.034985Z" modified="2025-04-23T16:03:41.035006Z" visited="2025-04-23T16:03:41.034989Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-23T16:03:41.034997Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/man_pages.d/labwc-theme.pdf" added="2025-04-23T16:03:41.035015Z" modified="2025-04-23T16:03:41.035036Z" visited="2025-04-23T16:03:41.035019Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-23T16:03:41.035027Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/mini-notify.md" added="2025-04-25T14:51:41.281270Z" modified="2025-04-25T14:52:09.081368Z" visited="2025-04-25T14:51:41.281271Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-25T14:52:09.081365Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Telegram%20Desktop/photo_2025-04-29_19-48-02.jpg" added="2025-04-29T17:50:26.087099Z" modified="2025-04-29T17:50:26.087108Z" visited="2025-04-29T17:50:26.087100Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-29T17:50:26.087102Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Telegram%20Desktop/photo_2025-04-29_19-48-05.jpg" added="2025-04-29T17:50:26.087124Z" modified="2025-04-29T17:50:26.087129Z" visited="2025-04-29T17:50:26.087125Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-29T17:50:26.087126Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Telegram%20Desktop/photo_2025-04-29_19-48-19.jpg" added="2025-04-29T17:50:26.087140Z" modified="2025-04-29T17:50:26.087146Z" visited="2025-04-29T17:50:26.087141Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-29T17:50:26.087143Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Telegram%20Desktop/photo_2025-04-29_19-47-59.jpg" added="2025-04-29T17:50:26.087157Z" modified="2025-04-29T17:50:26.087164Z" visited="2025-04-29T17:50:26.087158Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-04-29T17:50:26.087161Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/WhatsApp-Chat%20mit%20Sherly.zip" added="2025-05-01T12:23:51.460815Z" modified="2025-05-01T12:23:51.460819Z" visited="2025-05-01T12:23:51.460815Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/zip"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-01T12:23:51.460817Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/IMG20241028180918.jpg" added="2025-05-01T12:24:23.821001Z" modified="2025-05-01T12:24:23.821011Z" visited="2025-05-01T12:24:23.821002Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-01T12:24:23.821005Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/cmd.c" added="2025-05-02T07:28:02.753150Z" modified="2025-05-02T07:28:02.753157Z" visited="2025-05-02T07:28:02.753151Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-csrc"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:28:02.753153Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/conf.c" added="2025-05-02T07:28:02.753167Z" modified="2025-05-02T07:28:02.753170Z" visited="2025-05-02T07:28:02.753167Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-csrc"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:28:02.753168Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/reg.c" added="2025-05-02T07:28:02.753178Z" modified="2025-05-02T07:28:02.753181Z" visited="2025-05-02T07:28:02.753178Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-csrc"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:28:02.753179Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/regex.h" added="2025-05-02T07:28:02.753188Z" modified="2025-05-02T07:28:02.753191Z" visited="2025-05-02T07:28:02.753188Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-chdr"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:28:02.753189Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/ren.c" added="2025-05-02T07:28:02.753197Z" modified="2025-05-02T07:28:02.753200Z" visited="2025-05-02T07:28:02.753198Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-csrc"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:28:02.753199Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/regex.c" added="2025-05-02T07:28:02.753207Z" modified="2025-05-02T07:28:02.753209Z" visited="2025-05-02T07:28:02.753207Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-csrc"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:28:02.753208Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/dir.c" added="2025-05-02T07:28:02.753216Z" modified="2025-05-02T07:28:02.753218Z" visited="2025-05-02T07:28:02.753216Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-csrc"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:28:02.753217Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/ecmd.sh" added="2025-05-02T07:28:02.753224Z" modified="2025-05-02T07:28:02.753227Z" visited="2025-05-02T07:28:02.753225Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/x-shellscript"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:28:02.753226Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/ex.c" added="2025-05-02T07:28:02.753233Z" modified="2025-05-02T07:55:34.936392Z" visited="2025-05-02T07:28:02.753233Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-csrc"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:55:34.936387Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/conf.h" added="2025-05-02T07:28:02.753242Z" modified="2025-05-02T07:28:02.753245Z" visited="2025-05-02T07:28:02.753242Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-chdr"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:28:02.753243Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/syn.c" added="2025-05-02T07:28:02.753251Z" modified="2025-05-02T07:28:02.753253Z" visited="2025-05-02T07:28:02.753251Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-csrc"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:28:02.753252Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/tag.c" added="2025-05-02T07:28:02.753259Z" modified="2025-05-02T07:28:02.753262Z" visited="2025-05-02T07:28:02.753260Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-csrc"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:28:02.753261Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/test.sh" added="2025-05-02T07:28:02.753268Z" modified="2025-05-02T07:28:02.753270Z" visited="2025-05-02T07:28:02.753268Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/x-shellscript"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:28:02.753269Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/rstr.c" added="2025-05-02T07:28:02.753276Z" modified="2025-05-02T07:28:02.753278Z" visited="2025-05-02T07:28:02.753276Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-csrc"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:28:02.753277Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/rset.c" added="2025-05-02T07:28:02.753284Z" modified="2025-05-02T07:28:02.753286Z" visited="2025-05-02T07:28:02.753284Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-csrc"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:28:02.753285Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/mot.c" added="2025-05-02T07:28:02.753292Z" modified="2025-05-02T07:28:02.753294Z" visited="2025-05-02T07:28:02.753292Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-csrc"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:28:02.753293Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/kmap.h" added="2025-05-02T07:28:02.753300Z" modified="2025-05-02T07:28:02.753302Z" visited="2025-05-02T07:28:02.753300Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-chdr"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:28:02.753301Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/vi.h" added="2025-05-02T07:28:02.753308Z" modified="2025-05-02T07:28:02.753310Z" visited="2025-05-02T07:28:02.753308Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-chdr"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:28:02.753309Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/stag.c" added="2025-05-02T07:28:02.753315Z" modified="2025-05-02T07:28:02.753318Z" visited="2025-05-02T07:28:02.753316Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-csrc"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:28:02.753317Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/term.c" added="2025-05-02T07:28:02.753324Z" modified="2025-05-02T08:15:43.719072Z" visited="2025-05-02T07:28:02.753324Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-csrc"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T08:15:43.719069Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/lbuf.c" added="2025-05-02T07:28:02.753331Z" modified="2025-05-02T07:28:02.753334Z" visited="2025-05-02T07:28:02.753332Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-csrc"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:28:02.753333Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/led.c" added="2025-05-02T07:28:02.753339Z" modified="2025-05-02T08:08:13.437442Z" visited="2025-05-02T07:28:02.753340Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-csrc"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T08:08:13.437405Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/uc.c" added="2025-05-02T07:28:02.753347Z" modified="2025-05-02T08:15:43.719055Z" visited="2025-05-02T07:28:02.753348Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-csrc"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T08:15:43.719052Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/sbuf.c" added="2025-05-02T07:28:02.753355Z" modified="2025-05-02T08:15:43.719020Z" visited="2025-05-02T07:28:02.753355Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-csrc"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T08:15:43.718979Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/vi.c" added="2025-05-02T07:28:02.753363Z" modified="2025-05-02T08:00:16.186261Z" visited="2025-05-02T07:28:02.753363Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-csrc"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T08:00:16.186254Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi/README" added="2025-05-02T07:45:48.387252Z" modified="2025-05-02T07:45:48.387294Z" visited="2025-05-02T07:45:48.387253Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/x-readme"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T07:45:48.387287Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi_arrow_keys.txt" added="2025-05-02T08:24:17.332779Z" modified="2025-05-02T08:24:17.332785Z" visited="2025-05-02T08:24:17.332780Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T08:24:17.332782Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/neatvi_arrow_keys(1).txt" added="2025-05-02T08:24:51.281576Z" modified="2025-05-02T08:24:51.281581Z" visited="2025-05-02T08:24:51.281577Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-02T08:24:51.281578Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Piano.jpg" added="2025-05-11T13:51:22.844649Z" modified="2025-05-11T13:51:23.174558Z" visited="2025-05-11T13:51:22.844650Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-11T13:51:23.174555Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Notizen/Vision/Hera.md" added="2025-05-14T15:30:55.381524Z" modified="2025-05-14T15:30:55.381569Z" visited="2025-05-14T15:30:55.381526Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-14T15:30:55.381530Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/file.jpg" added="2025-05-18T15:52:49.315922Z" modified="2025-05-18T15:53:36.319015Z" visited="2025-05-18T15:52:49.315923Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-18T15:53:36.319010Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/onyx/lyrik.md" added="2025-05-20T06:32:05.804209Z" modified="2025-05-20T06:32:05.804215Z" visited="2025-05-20T06:32:05.804211Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-20T06:32:05.804212Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Telegram%20Desktop/photo_2025-05-20_17-47-19.jpg" added="2025-05-20T15:48:30.517222Z" modified="2025-05-20T15:48:30.517229Z" visited="2025-05-20T15:48:30.517223Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-20T15:48:30.517225Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Telegram%20Desktop/photo_2025-05-20_17-47-38.jpg" added="2025-05-20T15:48:30.517259Z" modified="2025-05-20T15:48:30.517275Z" visited="2025-05-20T15:48:30.517260Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-20T15:48:30.517262Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Telegram%20Desktop/photo_2025-05-20_17-47-26.jpg" added="2025-05-20T15:48:30.517286Z" modified="2025-05-20T15:48:30.517290Z" visited="2025-05-20T15:48:30.517286Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-20T15:48:30.517287Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Telegram%20Desktop/photo_2025-05-20_17-50-42.jpg" added="2025-05-20T15:50:55.897650Z" modified="2025-05-20T15:50:55.897669Z" visited="2025-05-20T15:50:55.897652Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-20T15:50:55.897658Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Telegram%20Desktop/photo_2025-05-20_17-50-44.jpg" added="2025-05-20T15:50:55.897728Z" modified="2025-05-20T15:53:42.368251Z" visited="2025-05-20T15:50:55.897729Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-20T15:53:42.368246Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Telegram%20Desktop/2photo_2025-05-20_17-50-44.jpg" added="2025-05-20T15:54:32.796000Z" modified="2025-05-20T15:54:44.845410Z" visited="2025-05-20T15:54:32.796000Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:groups>
+          <bookmark:group>Graphics</bookmark:group>
+        </bookmark:groups>
+        <bookmark:applications>
+          <bookmark:application name="org.kde.kolourpaint" exec="kolourpaint %f" modified="2025-05-20T15:54:32.796000Z" count="1"/>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-20T15:54:44.845406Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Telegram%20Desktop/3photo_2025-05-20_17-50-44.jpg" added="2025-05-20T15:55:35.418000Z" modified="2025-05-20T15:55:42.889547Z" visited="2025-05-20T15:55:35.418000Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:groups>
+          <bookmark:group>Graphics</bookmark:group>
+        </bookmark:groups>
+        <bookmark:applications>
+          <bookmark:application name="org.kde.kolourpaint" exec="kolourpaint %f" modified="2025-05-20T15:55:35.418000Z" count="1"/>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-20T15:55:42.889537Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/.config/nvim/after/syntax/markdown.vim" added="2025-05-24T09:54:40.137344Z" modified="2025-05-24T09:54:40.137348Z" visited="2025-05-24T09:54:40.137344Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/octet-stream"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-24T09:54:40.137346Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Notizen/Vision/Mina%20und%20Ben.md" added="2025-05-24T18:29:11.245312Z" modified="2025-05-24T18:37:44.605141Z" visited="2025-05-24T18:29:11.245313Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-24T18:37:44.605138Z" count="3"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Notizen/Vision/Ben%20Maundrell.md" added="2025-05-24T18:41:46.549809Z" modified="2025-05-24T18:41:46.549816Z" visited="2025-05-24T18:41:46.549810Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-24T18:41:46.549812Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Mina%20und%20Ben.md" added="2025-05-24T18:41:56.291872Z" modified="2025-05-24T19:02:42.871065Z" visited="2025-05-24T18:41:56.291873Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-24T19:02:42.871062Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Mina%20und%20Ben2.md" added="2025-05-24T18:41:56.291910Z" modified="2025-05-24T19:09:45.556637Z" visited="2025-05-24T18:41:56.291910Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-24T19:09:45.556635Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Notizen/Vision/mina_ben.md" added="2025-05-24T19:19:39.512978Z" modified="2025-05-24T19:22:01.891710Z" visited="2025-05-24T19:19:39.512979Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-24T19:22:01.891707Z" count="4"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/mina_und_ben3.md" added="2025-05-25T19:51:05.552213Z" modified="2025-05-25T19:51:05.552218Z" visited="2025-05-25T19:51:05.552214Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-25T19:51:05.552215Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/mina_und_ben4.md" added="2025-05-25T20:15:45.006879Z" modified="2025-05-25T20:41:30.063181Z" visited="2025-05-25T20:15:45.006880Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-25T20:41:30.063175Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/bilder/screenshots/swappy-20250526-190535.png" added="2025-05-26T17:06:01.637936Z" modified="2025-05-26T17:06:01.637945Z" visited="2025-05-26T17:06:01.637938Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/png"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-05-26T17:06:01.637941Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/WhatsApp%20Image%202025-06-01%20at%2009.13.32.jpeg" added="2025-06-01T08:18:00.795587Z" modified="2025-06-01T08:18:00.795591Z" visited="2025-06-01T08:18:00.795587Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-06-01T08:18:00.795589Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Notizen/Reflections/Juni.md" added="2025-06-06T21:54:36.137131Z" modified="2025-06-06T21:55:21.088681Z" visited="2025-06-06T21:54:36.137132Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-06-06T21:55:21.088676Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Notizen/Reflections/Mai.md" added="2025-06-06T21:54:36.137148Z" modified="2025-06-06T21:55:21.088715Z" visited="2025-06-06T21:54:36.137148Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-06-06T21:55:21.088711Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/which_way.pdf" added="2025-06-07T19:14:01.163434Z" modified="2025-06-08T18:28:22.802801Z" visited="2025-06-07T19:14:01.163436Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-06-08T18:28:22.802795Z" count="4"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/Which_way.pdf" added="2025-06-08T18:52:18.165540Z" modified="2025-10-05T15:36:52.942720Z" visited="2025-06-08T18:52:18.165543Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-10-05T15:36:52.942713Z" count="6"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/Sparring.pdf" added="2025-06-08T19:31:36.484295Z" modified="2025-06-08T19:31:36.484348Z" visited="2025-06-08T19:31:36.484337Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-06-08T19:31:36.484342Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/My%20Immortal%20PVC%20-%20My-Immortal-PVC.pdf" added="2025-06-10T20:24:51.393708Z" modified="2025-06-10T20:24:51.393721Z" visited="2025-06-10T20:24:51.393709Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-06-10T20:24:51.393713Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/hera_ai.txt" added="2025-06-13T21:30:54.120075Z" modified="2025-06-13T21:30:54.120082Z" visited="2025-06-13T21:30:54.120076Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-06-13T21:30:54.120078Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/new_hera_story.txt" added="2025-06-18T05:27:50.015939Z" modified="2025-06-18T21:13:51.414669Z" visited="2025-06-18T05:27:50.015939Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-06-18T21:13:51.414666Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/filler_hera_story2.txt" added="2025-06-19T05:01:22.647038Z" modified="2025-06-19T05:01:22.647044Z" visited="2025-06-19T05:01:22.647039Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-06-19T05:01:22.647041Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Quick_Treatment_Guide.pdf" added="2025-06-19T18:25:08.100795Z" modified="2025-06-19T18:25:08.100812Z" visited="2025-06-19T18:25:08.100796Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-06-19T18:25:08.100803Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Dec%20infographics%20-%20Quick_Treatment_Guide.pdf" added="2025-06-19T18:31:22.299104Z" modified="2025-06-19T18:31:22.299113Z" visited="2025-06-19T18:31:22.299105Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-06-19T18:31:22.299108Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/filler_hera_story4.txt" added="2025-06-20T15:27:00.679303Z" modified="2025-06-20T15:27:00.679309Z" visited="2025-06-20T15:27:00.679304Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-06-20T15:27:00.679306Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/filler_hera_story5.txt" added="2025-06-21T13:07:29.216069Z" modified="2025-06-21T13:07:29.216077Z" visited="2025-06-21T13:07:29.216070Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-06-21T13:07:29.216072Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/filler_hera_selfmade.md" added="2025-06-22T11:06:29.233922Z" modified="2025-06-22T11:06:29.233929Z" visited="2025-06-22T11:06:29.233923Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-06-22T11:06:29.233925Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/bilder/screenshots/swappy-20250623-153538.png" added="2025-06-23T13:35:53.208340Z" modified="2025-06-23T13:35:53.208346Z" visited="2025-06-23T13:35:53.208341Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/png"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-06-23T13:35:53.208343Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/lebenslauf2025.pdf" added="2025-06-24T06:56:12.126384Z" modified="2025-06-24T06:56:43.861381Z" visited="2025-06-24T06:56:12.126385Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-06-24T06:56:43.861377Z" count="2"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/ubuntu-24.04.2-live-server-amd64(1).iso" added="2025-07-04T11:53:01.969709Z" modified="2025-07-04T11:53:01.969727Z" visited="2025-07-04T11:53:01.969710Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/vnd.efi.iso"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-07-04T11:53:01.969711Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/man_pages.d/foot.ini.pdf" added="2025-07-15T16:38:29.999853Z" modified="2025-07-15T16:38:29.999859Z" visited="2025-07-15T16:38:29.999854Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-07-15T16:38:29.999856Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/.config/foot/breeze.ini" added="2025-07-15T16:59:10.184059Z" modified="2025-07-15T16:59:10.184068Z" visited="2025-07-15T16:59:10.184061Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/octet-stream"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-07-15T16:59:10.184064Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/.config/alacritty/themes/breeze.toml" added="2025-07-15T16:59:49.353986Z" modified="2025-07-15T16:59:49.353991Z" visited="2025-07-15T16:59:49.353987Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/toml"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-07-15T16:59:49.353988Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/powermenu.txt" added="2025-07-15T17:42:40.061304Z" modified="2025-07-15T17:42:40.061310Z" visited="2025-07-15T17:42:40.061305Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-07-15T17:42:40.061307Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Expos%C3%A9_Alttorna+7_Dresden_SJ.pdf" added="2025-07-19T12:50:36.149800Z" modified="2025-07-19T12:50:36.149820Z" visited="2025-07-19T12:50:36.149804Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-07-19T12:50:36.149816Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/beauty.md" added="2025-07-22T16:04:38.429151Z" modified="2025-07-22T16:04:38.429155Z" visited="2025-07-22T16:04:38.429151Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-07-22T16:04:38.429153Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Notizen/Reflections/Pops.md" added="2025-07-31T20:13:16.013507Z" modified="2025-07-31T20:19:05.779152Z" visited="2025-07-31T20:13:16.013508Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-07-31T20:19:05.779149Z" count="3"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/bilder/screenshots/swappy-20250803-223644.png" added="2025-08-03T20:37:09.043331Z" modified="2025-08-03T20:37:09.043343Z" visited="2025-08-03T20:37:09.043332Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/png"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-08-03T20:37:09.043336Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/debian-13.0.0-amd64-netinst.iso" added="2025-08-10T11:56:43.081103Z" modified="2025-08-10T11:56:43.081108Z" visited="2025-08-10T11:56:43.081104Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/vnd.efi.iso"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-08-10T11:56:43.081105Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Fedora-KDE-Desktop-Live-42-1.1.x86_64.iso" added="2025-08-10T12:11:36.084572Z" modified="2025-08-10T12:11:36.084582Z" visited="2025-08-10T12:11:36.084574Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/vnd.efi.iso"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-08-10T12:11:36.084577Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Fedora-Server-dvd-x86_64-42-1.1.iso" added="2025-08-10T15:14:28.152103Z" modified="2025-08-10T15:14:28.152112Z" visited="2025-08-10T15:14:28.152104Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/vnd.efi.iso"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-08-10T15:14:28.152107Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/ergotherapie02.jpeg" added="2025-09-25T19:37:51.818435Z" modified="2025-09-25T19:37:51.818464Z" visited="2025-09-25T19:37:51.818437Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/jpeg"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-09-25T19:37:51.818461Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/erst_okt.md" added="2025-10-01T21:04:56.587937Z" modified="2025-10-01T21:05:42.343419Z" visited="2025-10-01T21:04:56.587938Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-10-01T21:05:42.343416Z" count="3"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/Lieder%20Ohne%20Worte.aif" added="2025-10-05T17:32:49.890719Z" modified="2025-10-05T17:32:49.890725Z" visited="2025-10-05T17:32:49.890720Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="audio/x-aiff"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-10-05T17:32:49.890722Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/26_okt.md" added="2025-10-26T16:22:33.032413Z" modified="2025-10-26T16:48:33.014552Z" visited="2025-10-26T16:22:33.032414Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/markdown"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-10-26T16:48:33.014549Z" count="3"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/nixos-graphical-25.05.811621.c8aa8cc00a5c-x86_64-linux.iso" added="2025-10-26T19:59:19.370180Z" modified="2025-10-26T19:59:19.370188Z" visited="2025-10-26T19:59:19.370181Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/vnd.efi.iso"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-10-26T19:59:19.370184Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/Downloads/ChatGPT%20Image%2031.%20Okt.%202025,%2010_50_52.png" added="2025-10-31T09:50:53.043982Z" modified="2025-10-31T09:50:53.043988Z" visited="2025-10-31T09:50:53.043983Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="image/png"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-10-31T09:50:53.043985Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/man_pages.d/tofi.pdf" added="2025-10-31T10:02:42.217539Z" modified="2025-10-31T10:02:42.217545Z" visited="2025-10-31T10:02:42.217540Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-10-31T10:02:42.217542Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/config.txt" added="2025-10-31T10:04:02.684891Z" modified="2025-10-31T10:04:02.684897Z" visited="2025-10-31T10:04:02.684892Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-10-31T10:04:02.684894Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/media/office/pdf/man_pages.d/wofi.pdf" added="2025-10-31T10:18:45.584994Z" modified="2025-10-31T10:18:45.585000Z" visited="2025-10-31T10:18:45.584995Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-10-31T10:18:45.584997Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/musicfinder.txt" added="2025-10-31T10:58:50.244967Z" modified="2025-10-31T10:58:50.244973Z" visited="2025-10-31T10:58:50.244968Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-10-31T10:58:50.244970Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/ghost/command.txt" added="2025-10-31T12:09:44.709716Z" modified="2025-10-31T12:09:44.709723Z" visited="2025-10-31T12:09:44.709718Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="text/plain"/>
+        <bookmark:applications>
+          <bookmark:application name="Firefox" exec="&apos;Firefox %u&apos;" modified="2025-10-31T12:09:44.709720Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+</xbel>

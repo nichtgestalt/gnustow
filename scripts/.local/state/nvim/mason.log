@@ -1,0 +1,26 @@
+[INFO  Di 11 Mär 2025 19:43:48 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:184: Executing installer for Package(name=lua-language-server) {}
+[INFO  Di 11 Mär 2025 19:43:48 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:184: Executing installer for Package(name=gopls) {}
+[INFO  Di 11 Mär 2025 19:43:48 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:184: Executing installer for Package(name=zls) {}
+[INFO  Di 11 Mär 2025 19:43:51 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:245: Installation succeeded for Package(name=lua-language-server)
+[ERROR Di 11 Mär 2025 19:43:52 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:249: Installation failed for Package(name=zls) error=spawn: tar failed with exit code 2 and signal 0. 
+[ERROR Di 11 Mär 2025 19:44:17 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:249: Installation failed for Package(name=gopls) error="Installation was aborted."
+[INFO  Di 11 Mär 2025 19:47:59 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:184: Executing installer for Package(name=gopls) {}
+[INFO  Di 11 Mär 2025 19:47:59 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:184: Executing installer for Package(name=zls) {}
+[ERROR Di 11 Mär 2025 19:48:00 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:249: Installation failed for Package(name=zls) error=spawn: tar failed with exit code 2 and signal 0. 
+[INFO  Di 11 Mär 2025 19:48:28 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:245: Installation succeeded for Package(name=gopls)
+[INFO  Di 11 Mär 2025 19:49:53 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:184: Executing installer for Package(name=zls) {}
+[ERROR Di 11 Mär 2025 19:49:54 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:249: Installation failed for Package(name=zls) error=spawn: tar failed with exit code 2 and signal 0. 
+[INFO  Di 11 Mär 2025 19:51:34 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:184: Executing installer for Package(name=zls) {}
+[ERROR Di 11 Mär 2025 19:51:36 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:249: Installation failed for Package(name=zls) error=spawn: tar failed with exit code 2 and signal 0. 
+[INFO  Di 11 Mär 2025 19:57:22 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:184: Executing installer for Package(name=zls) {}
+[ERROR Di 11 Mär 2025 19:57:23 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:249: Installation failed for Package(name=zls) error=spawn: tar failed with exit code 2 and signal 0. 
+[INFO  Di 11 Mär 2025 19:58:02 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:184: Executing installer for Package(name=zls) {}
+[ERROR Di 11 Mär 2025 19:58:03 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:249: Installation failed for Package(name=zls) error=spawn: tar failed with exit code 2 and signal 0. 
+[INFO  Di 11 Mär 2025 19:59:41 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:184: Executing installer for Package(name=zls) {}
+[ERROR Di 11 Mär 2025 19:59:42 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:249: Installation failed for Package(name=zls) error=spawn: tar failed with exit code 2 and signal 0. 
+[INFO  Di 11 Mär 2025 20:01:40 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:184: Executing installer for Package(name=zls) {}
+[ERROR Di 11 Mär 2025 20:01:42 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:249: Installation failed for Package(name=zls) error=spawn: tar failed with exit code 2 and signal 0. 
+[INFO  Di 11 Mär 2025 20:02:35 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:184: Executing installer for Package(name=zls) {}
+[ERROR Di 11 Mär 2025 20:02:36 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:249: Installation failed for Package(name=zls) error=spawn: tar failed with exit code 2 and signal 0. 
+[INFO  Di 11 Mär 2025 20:03:09 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:184: Executing installer for Package(name=zls) {}
+[ERROR Di 11 Mär 2025 20:03:11 CET] ...e/nvim/lazy/mason.nvim/lua/mason-core/installer/init.lua:249: Installation failed for Package(name=zls) error=spawn: tar failed with exit code 2 and signal 0. 

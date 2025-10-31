@@ -1,9 +1,10 @@
 #!/bin/sh
 
 # install packages
-sudo xbps-install -u xbps && sudo xbps-install -Syu && sudo xbps-install -S git bash-completion stow river yambar xorg seatd elogind rofi polkit mesa-dri dunst swaybg imv vlc nerd-fonts pipewire neovim neofetch htop fzf lf socklog-void qemu libvirt virt-manager firefox wget terminus-font groff groff-doc libgroff zathura zathura-pdf-poppler ghostscript pandoc flatpak wl-clipboard hyprpicker waypipe entr grim slurp swappy curl mesa-vaapi alacritty cargo go gvfs-cdaa abcde flac cdparanoia wtype lswt cifs-utils bat
+sudo xbps-install -u xbps && sudo xbps-install -Syu && sudo xbps-install -S git bash-completion stow river yambar xorg seatd elogind rofi polkit mesa-dri dunst swaybg imv vlc nerd-fonts pipewire neovim neofetch htop fzf lf socklog-void qemu libvirt virt-manager firefox wget terminus-font groff groff-doc libgroff zathura zathura-pdf-poppler ghostscript pandoc flatpak wl-clipboard hyprpicker waypipe entr grim slurp swappy curl mesa-vaapi alacritty cargo go abcde flac cdparanoia wtype lswt cifs-utils bat ffmpeg ffmpegthumbnailer playerctl yt-dlp ImageMagick chafa waylock wlrctl
 
 cargo install xremap
+cargo install --git https://github.com/stefur/flow flow
 
 # enable services
 sudo ln -s /etc/sv/dbus /var/service
@@ -37,19 +38,5 @@ flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.f
 git clone https://github.com/nichtgestalt/gnustow $HOME/.config/
 cd $HOME/.config/gnustow/
 rm $HOME/.bashrc
+rm $HOME/.bash_profile
 stow * -t $HOME
-
-# {{{ install vimv
-#curl https://raw.githubusercontent.com/thameera/vimv/master/vimv > ~/.local/bin/vimv && chmod +755 ~/.local/bin/vimv
-
-# sddm and theme
-#mkdir -p $HOME/dl
-#cd $HOME/dl
-#wget https://github.com/Rokin05/sddm-themes/blob/master/releases/sddm-sober.tar.gz
-#tar -xzvf ~/dl/sddm-sober.tar.gz -C /usr/share/sddm/themes
-##sudo mkdir -p /etc/sddm.conf.d/
-##sudo sddm --example-config > /etc/sddm.conf.d/sddm.conf
-#sddm --example-config > $HOME/dl/sddm.conf
-#sed -i 's/^Current/Current=sober/g' ~/dl/sddm.conf
-#sudo cp ~/dl/sddm.conf /etc/sddm.conf
-# }}}

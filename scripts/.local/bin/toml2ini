@@ -1,0 +1,52 @@
+#!/bin/bash
+
+# Check if input file is provided
+if [ $# -ne 1 ]; then
+  echo "Usage: $0 <input.toml>"
+  exit 1
+fi
+
+input_toml="$1"
+theme_name=$(basename "${input_toml%.*}")
+output_dir="$HOME/.config/foot/themes"
+output_ini="${output_dir}/${theme_name}.ini"
+
+# Create themes directory if it doesn't exist
+mkdir -p "$output_dir"
+
+# Parse TOML and convert to INI
+{
+  echo "[colors]"
+  
+  # Primary colors
+  grep -E '^\[colors\.primary\]' -A3 "$input_toml" | grep -E 'background|foreground' | \
+  sed -E 's/^([^ ]+) *= *'\''?#([^'\'']+)'\''?.*$/\1=\2/I'
+
+  # Normal colors (regular0-7)
+  grep -E '^\[colors\.normal\]' -A8 "$input_toml" | grep -E 'black|red|green|yellow|blue|magenta|cyan|white' | \
+  awk '{
+    color = tolower($1);
+    hex = gensub(/.*'\''?#([^'\'']+)'\''?.*/, "\\1", "g", $0);
+    printf "regular%d=%s\n", NR-1, hex
+  }'
+
+  # Bright colors (bright0-7)
+  grep -E '^\[colors\.bright\]' -A8 "$input_toml" | grep -E 'black|red|green|yellow|blue|magenta|cyan|white' | \
+  awk '{
+    color = tolower($1);
+    hex = gensub(/.*'\''?#([^'\'']+)'\''?.*/, "\\1", "g", $0);
+    printf "bright%d=%s\n", NR-1, hex
+  }'
+
+  # Dim colors (dim0-7) if they exist
+  if grep -q '^\[colors\.dim\]' "$input_toml"; then
+    grep -E '^\[colors\.dim\]' -A8 "$input_toml" | grep -E 'black|red|green|yellow|blue|magenta|cyan|white' | \
+    awk '{
+      color = tolower($1);
+      hex = gensub(/.*'\''?#([^'\'']+)'\''?.*/, "\\1", "g", $0);
+      printf "dim%d=%s\n", NR-1, hex
+    }'
+  fi
+} > "$output_ini"
+
+echo "Converted $input_toml to $output_ini"

@@ -1,0 +1,9 @@
+# autostart programs
+
+#whybar --reload &
+pipewire &
+dunst &
+wbg $HOME/.config/imv/wallpaper &
+yambar -c ~/.config/yambar/bright-config.yml &
+xremap ~/.config/xremap/config.yml &
+tail -f ~/.cache/wob/vol.wob &

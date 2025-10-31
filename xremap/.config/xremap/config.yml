@@ -1,4 +1,5 @@
-# config file for xremap
+virtual_modifiers:
+  - Compose
 
 modmap:
   - name: main remaps
@@ -6,14 +7,4 @@ modmap:
       CapsLock:
         held: CapsLock
         alone: backspace
-
-#keymap:
-#  - name: normal mode
-#    remap:
-#      rightmeta-m: "1"
-
-
-## run xremap without sudo so you can start it from your compositor
-# sudo gpasswd -a YOUR_USER input
-# mkdir /etc/udev/rules.d/
-# echo 'KERNEL=="uinput", GROUP="input", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/input.rules
+      Compose: Super_R

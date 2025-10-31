@@ -1,6 +1,6 @@
 #!/bin/sh
 
-THUMB_DIR="/tmp/lf_thumbs"
+THUMB_DIR="$HOME/.cache/lf_thumbs"
 mkdir -p "$THUMB_DIR"
 
 show_metadata() {

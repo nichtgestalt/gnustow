@@ -8,11 +8,11 @@
 declare -a options=(
 "Reload"
 "Shutdown"
-"Eject"
-"Client"
 "Reboot"
-"Log out"
-"Eject Disc"
+"Lock Session"
+"Log Out"
+"Eject Disk"
+"Client"
 )
 
 choice=$(printf '%s\n' "${options[@]}" | rofi -dmenu -i -l 5 -p 'Session')
@@ -22,12 +22,17 @@ case $choice in
 		pkill river ;;
 	'Reboot')
 		loginctl reboot ;;
-	'Eject')
+	'Eject Disk')
 		eject -F ;;
 	'Shutdown')
 		loginctl poweroff ;;
    'Reload')
       ~/.config/river/init ;;
-   'Client')
-      pkill foot && foot --server ;;
+	'Lock Session')
+		waylock -init-color 0x1b668f -input-color 0x1d99f3 -fail-color 0x783228 ;;
+	'Client')
+		pkill -f "foot --server"
+		foot --server
+		sleep 0.5 
+		notify-send "Foot" "Server reloaded" ;;
 esac

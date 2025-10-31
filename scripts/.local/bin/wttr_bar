@@ -1,0 +1,6 @@
+#!/bin/sh
+
+wetter=$(curl -s wttr.in\?format="+%c+%f\n")
+
+echo "wetter|string|$wetter"
+echo ""

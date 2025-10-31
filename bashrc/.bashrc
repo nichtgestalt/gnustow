@@ -4,6 +4,8 @@
 # | |_) | (_| \__ \ | | | | | (__ 
 # |_.__/ \__,_|___/_| |_|_|  \___|
  
+# set vars
+source ~/.config/alias/var.sh
 
 # import files
 source ~/.config/alias/alias.sh

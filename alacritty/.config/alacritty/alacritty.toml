@@ -1,20 +1,22 @@
 [general]
+ipc_socket = true
 import = [
-"~/.config/alacritty/themes/onedark.toml"
+"~/.config/alacritty/themes/breeze.toml"
 ]
 
-[env]
-TERM = "xterm-256color"
-
 [window]
-dimensions = { columns = 140, lines = 35 }
-padding = { x = 10, y = 10 }
-opacity = 1
 title = "Alacritty"
 dynamic_title = true
+class = { instance = "Alacritty", general = "Alacritty" }
+dimensions = { columns = 140, lines = 35 }
+padding = { x = 30, y = 30 }
+dynamic_padding = true
+opacity = 1
+resize_increments = true
+#startup_mode = "Fullscreen" # Windowed Maximized Fullscreen
 
 [font]
-size = 15.0
+size = 14.0
 
 [font.normal]
 family = "Hack Nerd Font"
@@ -34,7 +36,7 @@ style = "Italic"
 
 [scrolling]
 history = 10000
-multiplier = 3
+multiplier = 1
 
 [cursor]
 style = { shape = "Block", blinking = "Always" } # Beam Block Underline
@@ -45,6 +47,13 @@ unfocused_hollow = true
 [terminal]
 osc52 = "CopyPaste"
 
+[selection]
+save_to_clipboard = true
+
+[env]
+TERM = "xterm-256color"
+#All key-value pairs in the [env] section will be added as environment variables for any process spawned by Alacritty, including its shell. Some entries may override variables set by alacritty itself.
+
 [mouse]
 hide_when_typing = true
 bindings = [
@@ -53,5 +62,6 @@ bindings = [
 
 [keyboard]
 bindings = [
-	{ key = "S",				mods = "Alt",				command = "alfont"	},
+	{ key = "Return",			mods = "Alt",				action = "Paste"     											},
+	{ key = "T",				mods = "Alt",				command = { program = "alcolor", args = ["--set"] } 	},
 ]

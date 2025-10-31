@@ -10,16 +10,11 @@
 # ░ ░                                ░                    
 
 
+# font
 hack: &hack HackNerdFont:pixelsize=16
-inconsolata: &inconsolata InconsolataNerdFont:pixelsize=16
-iosevka: &iosevka IosevkaNerdFont:pixelsize=16
-jetbrains: &jetbrains JetBrainsMonoNerdFont:pixelsize=16
-fira: &fira FiraCodeNerdFont:pixelsize=16
-sauce: &sauce SauseCodeProNerdFont:pixelsize=16
-space: &space SpaceMonoNerdFont:pixelsize=16
-shure: &shure ShureTechMonoNerdFont:pixelsize=16
-roboto: &roboto RobotoMonoNerdFont:pixelsize=16
-cantarell: &cantarell Cantarell:pixelsize=17
+
+# margin
+mrg: &mrg 10
 
 # colors
 bg: &bg 232627ff   # background
@@ -27,8 +22,7 @@ fg: &fg eff0f1ff   # foreground
 hl: &hl 614a73ff   # highlight
 dim: &dim 7f8c8dff # dim foreground
 ac: &ac 3daee9ff   # accent color
-#ac: &ac 16a085ff   # accent color
-mrg: &mrg 14
+
 bar:
   height: 24
   location: top
@@ -36,30 +30,21 @@ bar:
   layer: bottom
   foreground: *fg
   background: *bg
+  border:
+    top-margin: 11
+    bottom-margin: 0
+    left-margin: 11
+    right-margin: 11
 
-####
   left:
-    - label:
-        content: 
-          string: 
-              text: " "
-              font: hack HackNerdFont:pixelsize=25
-              margin: 20
-              foreground: fdbc4bff
-              on-click:
-                left: sh -c "pkill rofi || rofi -show drun"
-                right: sh -c "pkill rofi || powermenu"
-                middle: sh -c "musicfinder --music"
-                wheel-up: sh -c "picker hex"
-                wheel-down: sh -c "picker hsl"
     - river:
         anchors:
           - base: &river_base
               left-margin: 5
-              right-margin: 5 
-              default: {string: {text:  }}
-              font: HackNerdFont:pixelsize=11
-              foreground: *dim
+              right-margin: 5
+              default: {string: {text: "." } }
+              font: HackNerdFond:pixelsize=11
+              foreground: *fg
               conditions:
                 id == 1: {string: {text:  }}  
                 id == 2: {string: {text:  }}  
@@ -70,18 +55,22 @@ bar:
                 id == 7: {string: {text:  }}  
                 id == 8: {string: {text:  }}  
                 id == 9: {string: {text: '*' }}  
+
         content:
           map:
             on-click: 
               left: sh -c "riverctl set-focused-tags $((1 << ({id} - 1)))"
               right: sh -c "riverctl toggle-focused-tags $((1 << ({id} -1)))"
               middle: sh -c "riverctl toggle-view-tags $((1 << ({id} -1)))"
+              wheel-up: sh -c "$HOME/.cargo/bin/flow cycle-tags previous"
+              wheel-down: sh -c "$HOME/.cargo/bin/flow cycle-tags next"
+
             right-margin: 6
             conditions:
               state == urgent:
                 map:
                   <<: *river_base
-                  deco: {background: {color: *hl }}
+                  deco: {background: {color: *dim }}
               state == focused:
                 map:
                   <<: *river_base
@@ -110,15 +99,14 @@ bar:
               state == invisible && occupied:
                 map:
                   <<: *river_base
-#### 
-  center:    
+  center:
     - script:
         poll-interval: 1000
         path: /home/ghost/.local/bin/mpbar
         content:
           - string:
               text: " {prefix} "
-              foreground: *ac
+              foreground: *fg
               on-click:
                 left: 
                 right:  "playerctl -p mpv position 120-"
@@ -126,7 +114,7 @@ bar:
                 wheel-up: "playerctl -p mpv position 5+" 
                 wheel-down: "playerctl -p mpv position 5-" 
           - string:
-              text: "{title} {position}"
+              text: "{title} "
               foreground: *dim
               on-click:
                 left: "playerctl -p mpv play-pause"
@@ -135,42 +123,43 @@ bar:
                 wheel-up: "playerctl -p mpv volume 0.1+"
                 wheel-down: "playerctl -p mpv volume 0.1-"
           - string:
+              text: "{position}"
+              foreground: *dim
+          - string:
               text: " {suffix} "
-              foreground: *ac
+              foreground: *fg
               on-click:
                 left: 
                 right: "playerctl -p mpv position 120+"
                 middle: 
                 wheel-up: "playerctl -p mpv position 5+"
                 wheel-down: "playerctl -p mpv position 5-" 
-####
   right:
     - script:
         poll-interval: 1000
-        path: /home/ghost/.local/bin/pombar
+        path: /home/ghost/.local/bin/wttr_bar
         content:
           - string:
-              text: "{prefix}"
+              text: " {wetter} "
               foreground: *fg
-              left-margin: 0
-              on-click:
-                left: "countdown 1500"
-                right: sh -c "pkill countdown && rm /home/ghost/.local/cache/remaining_time.txt"
-          - string:
-              text: "{time}"
-              foreground: *dim
               right-margin: *mrg
-    - label:
-        content: 
-          string: 
-              text: "󰊄"
-              font: *hack
-              margin: *mrg
-              foreground: *fg
               on-click:
-                left: sh -c "fontpreview"
-                right:
-                middle:
+                left: 
+    - pipewire:
+        content:
+          map:
+            conditions:
+              type == "sink":
+                - string: 
+                    text: "󰕾" 
+                    #text: "[vol]" 
+                    foreground: *fg
+                    margin: *mrg
+                    on-click:
+                      wheel-up: sh -c "$HOME/.local/bin/vol_wob --up-1"
+                      wheel-down:  sh -c "$HOME/.local/bin/vol_wob --down-1"
+                      left: sh -c 'notify-send "Volume" "$(cat $HOME/.cache/wob/vol.wob)"'
+                      right: sh -c 'pkill mpv'
     - label:
         content: 
           string: 
@@ -179,7 +168,7 @@ bar:
               margin: *mrg
               foreground: *fg
               on-click:
-                left: sh -c "pkill rofi || musicfinder --thumbnail"
+                left: sh -c "pkill rofi || musicfinder --playlist"
                 right: sh -c "pkill rofi || musicfinder --live-wallpaper"
                 middle: sh -c "pkill rofi || musicfinder --media-dir"
     - label:
@@ -192,26 +181,4 @@ bar:
               on-click:
                 left: wlscreenshot
                 right: sh -c "pkill rofi || bar_wp_menu"
-                middle: "colorpicker --hex"
-    - pipewire:
-        content:
-          map:
-            conditions:
-              type == "sink":
-                - string: 
-                    text: "󰕾" 
-                    foreground: *fg
-                    margin: *mrg
-                    on-click:
-                      wheel-up: sh -c "$HOME/.local/bin/vol_wob --up-1"
-                      wheel-down:  sh -c "$HOME/.local/bin/vol_wob --down-1"
-                      left: sh -c 'notify-send "Volume" "$(cat $HOME/.cache/wob/vol.wob)"'
-    - clock:
-        date-format: "%e.%b"
-        time-format: "%H:%M"
-        content:
-          - string: 
-              text: "{date} {time}" 
-              foreground: *dim
-              margin: *mrg
-              font: *hack
+                middle: sh -c "colorpicker --hex"

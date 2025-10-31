@@ -39,7 +39,7 @@
    background:                  @black;
    alternate-normal-background: @black; 
 
-   selected-normal-background:  @white-darker;
+   selected-normal-background:  @violet-darker;
 
    separatorcolor:              @selected-normal-background;
    separator-style:             "none";

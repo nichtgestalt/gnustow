@@ -1,0 +1,2 @@
+#!/bin/sh
+rofi -dmenu -password -p "Sudo Passwort:" | tr -d '\n'

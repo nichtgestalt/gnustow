@@ -7,7 +7,7 @@ Problem:
 
 Konzept:
 
-* Gui (Zenity)
+* Gui (Zenity, Rofi)
 * Nutzer soll auswählen können, welche Programme er auf das neue System übertragen will (antickern von Optionen)
 * Gui soll sowohl nice für Normies sein, als auch für Poweruser nützlich (config file?)
 

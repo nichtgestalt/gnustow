@@ -30,7 +30,7 @@ ac: &ac 473198ff   # accent color
 mrg: &mrg 10
 bar:
   height: 24
-  location: top
+  location: bottom
   font: *hack
   layer: bottom
   foreground: *fg

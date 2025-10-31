@@ -5,6 +5,8 @@ title=$(playerctl -p mpv metadata title | sed 's/_/ /g' | tr '[:upper:]' '[:lowe
 position=$(playerctl -p mpv metadata --format "{{ duration(position) }}")
 totallength=$(playerctl -p mpv metadata --format "{{ duration(mpris:length) }}")
 
+datum=$(date '+%e.%b %H:%M')
+
 if [[ "$status" == "Playing" || "$status" == "Paused" ]]; then
 	echo "title|string|${title%.*}"
 	echo "position|string|$position"
@@ -13,9 +15,9 @@ if [[ "$status" == "Playing" || "$status" == "Paused" ]]; then
 	echo "suffix|string|]"
 	echo ""
 elif [ "$status" != "Playing" ]; then
-	echo "title|string| "
-	echo "position|string| "
-	echo "prefix|string| "
-	echo "suffix|string| "
+	echo "title|string|"
+	echo "position|string|"
+	echo "prefix|string| $datum"
+	echo "suffix|string|"
 	echo ""
 fi

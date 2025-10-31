@@ -1,0 +1,21 @@
+2025-10-03 15:33:38,991 INFO: Azote v1.16.0
+2025-10-03 15:33:38,991 INFO: Lang: 'de_DE'
+2025-10-03 15:33:38,991 INFO: 63 translation phrases found in 'de_DE'
+2025-10-03 15:33:39,000 INFO: Output found: {'name': 'HDMI-A-1', 'x': 0, 'y': 0, 'width': 1920, 'height': 1080, 'generic-name': 'Acer Technologies ED246Y TD0EE0013900'}
+2025-10-03 15:33:39,001 INFO: Image sorting: new
+2025-10-03 15:33:39,001 INFO: Custom display: None
+2025-10-03 15:33:39,001 INFO: Old thumbnail width: 240
+2025-10-03 15:33:39,001 INFO: /home/ghost/.config/azote/azoterc file loaded
+2025-10-03 15:33:39,001 INFO: Thumbnail size: (240, 135)
+2025-10-03 15:33:39,001 INFO: Number of columns: 3
+2025-10-03 15:33:39,001 INFO: Palette quality: 10 (10 by default, the less, the better & slower)
+2025-10-03 15:33:39,001 INFO: Files tracking interval: 5 seconds
+2025-10-03 15:33:39,002 INFO: Screen measurement delay: 300 ms
+2025-10-03 15:33:39,006 INFO: Image associations: {'jpg': {('imv-dir', 'imv-dir'), ('Swappy', 'swappy'), ('Ein neues privates Fenster öffnen', 'firefox'), ('KolourPaint', 'kolourpaint'), ('imv', 'imv'), ('Feh', 'feh'), ('Neues Inkognito-Fenster', '/usr/bin/chromium')}, 'jpeg': {('imv-dir', 'imv-dir'), ('Swappy', 'swappy'), ('Ein neues privates Fenster öffnen', 'firefox'), ('KolourPaint', 'kolourpaint'), ('imv', 'imv'), ('Feh', 'feh'), ('Neues Inkognito-Fenster', '/usr/bin/chromium')}, 'jxl': [('KolourPaint', 'kolourpaint')], 'png': [('Neues Inkognito-Fenster', '/usr/bin/chromium'), ('Feh', 'feh'), ('Ein neues privates Fenster öffnen', 'firefox'), ('imv-dir', 'imv-dir'), ('imv', 'imv'), ('KolourPaint', 'kolourpaint'), ('Swappy', 'swappy')], 'webp': [('Neues Inkognito-Fenster', '/usr/bin/chromium'), ('Feh', 'feh'), ('KolourPaint', 'kolourpaint')], 'heic': [('Feh', 'feh')], 'avif': [('imv-dir', 'imv-dir'), ('imv', 'imv'), ('KolourPaint', 'kolourpaint')]}
+2025-10-03 15:33:39,031 INFO: Color picker: imagemagick library found
+2025-10-03 15:33:39,033 INFO: Color picker/Wayland: grim package found
+2025-10-03 15:33:39,036 INFO: Color picker/Wayland: slurp package found
+2025-10-03 15:33:39,036 INFO: Pick color from screen feature enabled
+2025-10-03 15:33:39,037 INFO: Environment: {'send2trash': True, 'yaml': True, 'app_indicator': True, 'app_indicator_library': 'AyatanaAppIndicator3', 'wm': 'undetected', 'wayland': 'wayland-1'}
+2025-10-03 15:33:39,037 INFO: Alacritty config file: not found
+2025-10-03 15:33:39,037 INFO: ~/.Xresources file not found

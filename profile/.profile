@@ -2,7 +2,10 @@
 
 export EDITOR=nvim
 export BROWSER=firefox-wayland
-export TERM=alacritty
+export TERM=footclient
+export MANPAGER="less -R --use-color -Dd+y -Du+c"
+
+export EXINIT="so ~/.neatvi.exrc"
 
 # Get the aliases and functions
 #[ -f $HOME/.bashrc ] && . $HOME/.bashrc
@@ -24,5 +27,6 @@ fi
 
 # automatically start river on tty1
 if [ -z "$DISPLAY" ] && [ "$(fgconsole)" -eq 1 ]; then
-exec dbus-run-session river
+	exec dbus-run-session river
+	#exec dbus-run-session labwc
 fi

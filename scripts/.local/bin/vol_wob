@@ -1,6 +1,9 @@
 #!/bin/sh
 
-WOBSOCK=$HOME/.cache/wob/vol.wob
+WOBDIR=$HOME/.cache/wob
+WOBSOCK=$WOBDIR/vol.wob
+
+[ -d "$WOBDIR" ] || mkdir -p "$WOBDIR"
 
 #wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && (wpctl get-volume @DEFAULT_AUDIO_SINK@ | grep -q MUTED && echo 0 > $WOBSOCK) || wpctl get-volume @DEFAULT_AUDIO_SINK@ > $WOBSOCK
 

@@ -1,0 +1,37 @@
+#!/bin/bash
+
+# script for converting man pages into pdf files
+
+if [ "$#" -eq 0 ]; then
+  echo "Usage: $0 <manpage1> [manpage2] ..."
+  exit 1
+fi
+
+for arg in "$@"; do
+  # check if argument has a number in it
+  if [[ $arg =~ ^(.+?)([0-9])$ ]]; then
+    name="${BASH_REMATCH[1]}"
+    section="${BASH_REMATCH[2]}"
+  else
+    name="$arg"
+    section="1"
+  fi
+
+  # check if man page exists
+  manpath=$(man -w "$section" "$name" 2>/dev/null)
+  if [ -z "$manpath" ]; then
+    echo "Warning: Manpage of '${name}' (section ${section}) was not found. Skipping..."
+    continue
+  fi
+
+  pdffile="${name}.pdf"
+  echo "Create pdf for 'man ${section} ${name}' in ${pdffile}..."
+
+  # create pdf or remove it if no page was found
+  if man -Tpdf "$section" "$name" > "${HOME}/media/office/pdf/man_pages.d/${pdffile}"; then
+    echo "${pdffile} created"
+  else
+    echo "Error: Convertion 'man ${section} ${name}' failed."
+    rm -f "$pdffile" 2>/dev/null
+  fi
+done
