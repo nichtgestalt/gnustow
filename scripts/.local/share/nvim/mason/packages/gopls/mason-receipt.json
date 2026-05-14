@@ -1,1 +1,0 @@
-{"secondary_sources":[],"schema_version":"1.1","links":{"opt":{},"share":{},"bin":{"gopls":"gopls"}},"name":"gopls","metrics":{"start_time":1741718879550,"completion_time":1741718908122},"primary_source":{"id":"pkg:golang\/golang.org\/x\/tools\/gopls@v0.18.1","type":"registry+v1"}}
