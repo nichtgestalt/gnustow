@@ -1,9 +1,37 @@
-#!/bin/sh
+#!/bin/bash
 
-onyxdir=~/media/office/onyx/
-editor=nvim
+ondir="$HOME/onyx"
 
-ls -R $onyxdir \
-| awk -F "/" '{print $NF}' \
-| fzf -e -i --height=50 --border=bold --border-label=" O N Y X " --margin=2 --padding=3 --no-scrollbar --prompt="select file: " \
-| xargs -I {} $editor $onyxdir{}
+
+fzf_cmd="fzf -e -i \
+				--prompt='select file: ' \
+				--layout=reverse \
+				--border=sharp \
+				--border-label=' O N Y X ' \
+				--padding=3 \
+				--no-scrollbar \
+				--color='bg:-1,fg:7' \
+				--color='bg+:-1,fg+:-1' \
+				--color='prompt:4:bold' \
+				--color='border:-1' \
+				--pointer='@>' \
+				--color='pointer:5:bold' \
+				--color='hl:4,hl+:-1:4' \
+				--color='info:8' \
+				--color='gutter:0' \
+				--bind 'alt-j:execute(~/.local/bin/on_new)+abort' \
+				--footer='M+j = new note' \
+				--color='footer:8' \
+				--preview 'bat --theme=Nord --color=always $ondir/{}'"
+
+search_notes() {
+	ls -p "$ondir" | eval "$fzf_cmd"
+}
+
+selected_note=$(search_notes)
+
+if [[ -n "$selected_note" ]]; then
+	$EDITOR ${ondir}/${selected_note}
+else
+	exit
+fi

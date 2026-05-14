@@ -28,7 +28,7 @@ for arg in "$@"; do
   echo "Create pdf for 'man ${section} ${name}' in ${pdffile}..."
 
   # create pdf or remove it if no page was found
-  if man -Tpdf "$section" "$name" > "${HOME}/media/office/pdf/man_pages.d/${pdffile}"; then
+  if man -Tpdf "$section" "$name" > "${HOME}/${pdffile}"; then
     echo "${pdffile} created"
   else
     echo "Error: Convertion 'man ${section} ${name}' failed."

@@ -7,4 +7,11 @@ modmap:
       CapsLock:
         held: CapsLock
         alone: backspace
-      Compose: Super_R
+      Super_R:
+        held: alt_r
+        alone: backspace
+      Alt_l: Super_L
+      Super_L:
+        held: alt_l
+        alone: backspace
+      Alt_r: Super_L

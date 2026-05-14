@@ -1,7 +1,49 @@
 #!/bin/bash
 
 # compile groff into pdf
+#bsn=$(basename $1 .md)
+#groff -k -ms $1 -T pdf > ~/media/office/pdf/${bsn^}.pdf && echo "compiled successfully"
+#bsn=$(basename $1 .md)
+#pandoc $1 -t ms -o ~/media/office/pdf/${bsn^}.pdf && echo "compiled successfully"
+#################
 
-bsn=$(basename $1 .md)
+FILE_PATH="$1"
+FILE_NAME=$(basename "$FILE_PATH")
+BASE_NAME=$(echo "$FILE_NAME" | sed 's/\.[^.]*$//')
 
-groff -k -ms $1 -T pdf > ~/media/office/pdf/${bsn^}.pdf && echo "compiled successfully"
+EXTENSION=$(echo "$FILE_NAME" | awk -F . '{print $NF}' | tr '[:upper:]' '[:lower:]')
+
+PDF_DIR="$HOME/media/pdf"
+PDF_NAME=$(echo "$BASE_NAME" | sed 's/^./\U&/')
+PDF_PATH="$PDF_DIR/${PDF_NAME}.pdf"
+
+# Case-Statement für verschiedene Dateitypen
+case "$EXTENSION" in
+    md|markdown)
+        # Markdown -> PDF mit Pandoc
+        if command -v pandoc >/dev/null 2>&1; then
+            pandoc "$FILE_PATH" -t ms -o "$PDF_PATH"
+            COMPILE_SUCCESS=$?
+        else
+            echo "Error: Pandoc not found" >&2
+            exit 1
+        fi
+        ;;
+    
+    ms|me|mm|mom)
+        # Groff -> PDF
+        if command -v groff >/dev/null 2>&1; then
+            groff -k -ms "$FILE_PATH" -T pdf > "$PDF_PATH"
+            COMPILE_SUCCESS=$?
+        else
+            echo "Error: Groff not found" >&2
+            exit 1
+        fi
+        ;;
+    
+    *)
+        echo "Error: Unsupported file extension: .$EXTENSION" >&2
+        echo "Supported: .md, .markdown, .ms, .me, .mm, .mom" >&2
+        exit 1
+        ;;
+esac

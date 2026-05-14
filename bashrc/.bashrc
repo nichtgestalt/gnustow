@@ -5,9 +5,9 @@
 # |_.__/ \__,_|___/_| |_|_|  \___|
  
 # set vars
-source ~/.config/alias/var.sh
+#source ~/.config/alias/var.sh
 
-# import files
+# import files 
 source ~/.config/alias/alias.sh
 source ~/.config/alias/icons.sh
 
@@ -17,10 +17,11 @@ PATH=$PATH:~/.cargo/bin/
 
 # gnu bash specific aliases
 alias grep='grep --color=auto'
-alias ls='ls --color=auto'
+alias ls='ls --group-directories-first --color=auto'
 
 # prompt
-PS1='\[\e[0;38;5;248m\][\[\e[0;36m\] \w \[\e[0;38;5;248m\]] \[\e[0;97m\]$\[\e[0m\] '
+PS1="\[\033[1;90m\][ \[\033[1;94m\]\w \[\033[1;90m\]] \[\e[m\]\\$\[\e[m\] "
+#PS1='\[\e[0;38;5;248m\][\[\e[0;36m\] \w \[\e[0;38;5;248m\]] \[\e[0;97m\]$\[\e[0m\] '
 #PS1='\[\e[34;1m\]\W\[\e[0m\] \$ '
 #PS1='[ \[\e[34m\]\w\[\e[0m\] ] \[\e[90m\]\$\[\e[0m\] '
 #PS1='\[\e[0;38;5;248m\][\[\e[0;36m\] \w \[\e[0;38;5;248m\]] \[\e[0;38;5;248m\]>>>\[\e[0m\] '
@@ -71,5 +72,3 @@ ex ()
 #shopt -s cdspell
 
 #colorscript -e zwaves
-
-#cat ~/reminder.txt

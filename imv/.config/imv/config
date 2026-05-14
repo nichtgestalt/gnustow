@@ -35,7 +35,7 @@ c = center
 s = scaling next
 <Shift+S> = upscaling next
 z = zoom actual
-b = exec cp $imv_current_file ~/.config/imv/wallpaper && riverctl spawn "wbg ~/.config/imv/wallpaper" && notify-send "Wallpaper set" 
+b = exec cp $imv_current_file ~/.config/imv/wallpaper && wbg -s ~/.config/imv/wallpaper && notify-send "Wallpaper set" &
 q = quit
 x = quit
 

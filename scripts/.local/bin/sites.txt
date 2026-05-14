@@ -7,3 +7,12 @@ https://github.com/francma/wob?tab=readme-ov-file
 https://codeberg.org/ifreund/waylock
 https://github.com/nwg-piotr/nwg-drawer
 https://nwg-piotr.github.io/nwg-shell/
+https://store.kde.org/p/2011322
+https://store.kde.org/p/1556320
+https://store.kde.org/p/2267880
+https://store.kde.org/p/1939296
+https://store.kde.org/p/2188278
+https://store.kde.org/p/1673443
+https://store.kde.org/p/2072906
+https://github.com/stepanzubkov/where-is-my-sddm-theme
+

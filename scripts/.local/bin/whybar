@@ -1,1 +1,10 @@
-/home/ghost/.config/yambar/whybar
+#!/bin/sh
+
+bar=waybar
+
+case $1 in
+   '--toggle')
+      pgrep $bar && pkill $bar || $bar & ;;
+   '--reload')
+      pkill $bar && $bar ;;
+esac

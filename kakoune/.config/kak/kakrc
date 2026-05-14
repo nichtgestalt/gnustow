@@ -1,23 +1,16 @@
-# line numbers
-add-highlighter global/ number-lines -relative
+add-highlighter global/number-lines number-lines -relative
 
-colorscheme one-dark
-#declare-option str bg default
+# press shift + ZZ to write and quit
+map global normal <space> '<space>' -docstring 'leader (user mode)'
+map global user z ': wq<ret>' -docstring '[b] write (if changed) and quit'
+map global user q ': q!<ret>' -docstring '[p] force quit file'
 
-map global insert <a-m> '1'
-map global insert <a-,> '2'
-map global insert <a-.> '3'
-map global insert <a-n> '4'
-map global insert <a-r> '5'
-map global insert <a-t> '6'
-map global insert <a-h> '7'
-map global insert <a-g> '8'
-map global insert <a-f> '9'
+# global clipboard with wl-clibpoard
+hook global RegisterModified '"' %{
+    nop %sh{
+        ~/.local/bin/k_copy "$kak_main_reg_dquote" >/dev/null 2>&1 &
+    }
+}
 
-map global normal KP_1 "1"
-
-# use wayland clipboard
-# to do: check, if wl-copy is installed
-hook global NormalKey y|d|c %{ nop %sh{
-  printf %s "$kak_main_reg_dquote" | wl-copy > /dev/null 2>&1 &
-}}
+# source highlighting
+source "%val{config}/syntax/markdown.kak"

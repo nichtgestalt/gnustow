@@ -1,7 +1,8 @@
 #!/bin/sh
 
 WOBDIR=$HOME/.cache/wob
-WOBSOCK=$WOBDIR/vol.wob
+PWSOCK=$WOBDIR/vol.wob
+MPSOCK=$WOBDIR/mpris.wob
 
 [ -d "$WOBDIR" ] || mkdir -p "$WOBDIR"
 
@@ -9,11 +10,19 @@ WOBSOCK=$WOBDIR/vol.wob
 
 case $1 in
 	'--up-5')
-		wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+ && wpctl get-volume @DEFAULT_AUDIO_SINK@ | sed 's/[^0-9]//g' > $WOBSOCK ;;
+		wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+ && wpctl get-volume @DEFAULT_AUDIO_SINK@ | sed 's/[^0-9]//g' > $PWSOCK ;;
 	'--up-1')
-		wpctl set-volume @DEFAULT_AUDIO_SINK@ 1%+ && wpctl get-volume @DEFAULT_AUDIO_SINK@ | sed 's/[^0-9]//g' > $WOBSOCK ;;
+		wpctl set-volume @DEFAULT_AUDIO_SINK@ 1%+ && wpctl get-volume @DEFAULT_AUDIO_SINK@ | sed 's/[^0-9]//g' > $PWSOCK ;;
 	'--down-5')
-		wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && wpctl get-volume @DEFAULT_AUDIO_SINK@ | sed 's/[^0-9]//g' > $WOBSOCK ;;
+		wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && wpctl get-volume @DEFAULT_AUDIO_SINK@ | sed 's/[^0-9]//g' > $PWSOCK ;;
 	'--down-1')
-		wpctl set-volume @DEFAULT_AUDIO_SINK@ 1%- && wpctl get-volume @DEFAULT_AUDIO_SINK@ | sed 's/[^0-9]//g' > $WOBSOCK ;;
+		wpctl set-volume @DEFAULT_AUDIO_SINK@ 1%- && wpctl get-volume @DEFAULT_AUDIO_SINK@ | sed 's/[^0-9]//g' > $PWSOCK ;;
+	'--mpris-up-1')
+		playerctl -p mpv volume 0.01+ && playerctl volume | awk '{ printf "%03d\n", int($1 * 100) }' > $MPSOCK ;;
+	'--mpris-up-5')
+		playerctl -p mpv volume 0.05+ && playerctl volume | awk '{ printf "%03d\n", int($1 * 100) }' > $MPSOCK ;;
+	'--mpris-down-1')
+		playerctl -p mpv volume 0.01- && playerctl volume | awk '{ printf "%03d\n", int($1 * 100) }' > $MPSOCK ;;
+	'--mpris-down-5')
+		playerctl -p mpv volume 0.05- && playerctl volume | awk '{ printf "%03d\n", int($1 * 100) }' > $MPSOCK ;;
 esac

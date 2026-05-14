@@ -5,6 +5,8 @@
 #|_| |_|\__, |
 #       |___/ 
 
+source ~/.local/bin/tofi_cmd
+
 declare -a options=(
 "Reload"
 "Shutdown"
@@ -15,17 +17,17 @@ declare -a options=(
 "Client"
 )
 
-choice=$(printf '%s\n' "${options[@]}" | rofi -dmenu -i -l 5 -p 'Session')
+choice=$(printf '%s\n' "${options[@]}" | tofi)
 
 case $choice in
 	'Log out')
 		pkill river ;;
 	'Reboot')
-		loginctl reboot ;;
+		reboot ;;
 	'Eject Disk')
 		eject -F ;;
 	'Shutdown')
-		loginctl poweroff ;;
+		poweroff ;;
    'Reload')
       ~/.config/river/init ;;
 	'Lock Session')

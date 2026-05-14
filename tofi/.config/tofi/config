@@ -1,27 +1,22 @@
-# font
-font = "/usr/share/fonts/NerdFonts/ttf/HackNerdFontMono-Regular.ttf"
-font-size = 14
-
-# Window Style
 anchor = top
 width = 100%
-height = 100%
+height = 19
+horizontal = true
+font-size = 11
+font = /usr/share/fonts/Adwaita/AdwaitaMono-Bold.ttf
+prompt-text = "Run: "
 outline-width = 0
 border-width = 0
-min-input-width = 130
-result-spacing = 30
-padding-top = 35%
+background-color = #0c0c0c
+selection-color = #3b78ff
+#selection-background = #3b78ff
+selection-background-padding = 7
+num-results = 12
+min-input-width = 150
+result-spacing = 20
+padding-top = 0
 padding-bottom = 0
-padding-left = 35%
-padding-right = 0
-num-results = 5
-prompt-text = "What Ya Need? "
-
-background-color = #000A
-text-color = #c0caf5
-input-color = #7aa2f7
-selection-color = #7dcfff
-selection-match-color = #9ece6a
-
-clip-to-padding = false
-require-match = false
+padding-left = 15
+padding-right = 10
+hint-font = true
+#placeholder-text = "input"

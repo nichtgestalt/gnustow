@@ -5,7 +5,7 @@
 
 [
     {
-        "version": "6000002"
+        "version": "6007006"
     },
     {
         "command": "media_play",
@@ -136,6 +136,10 @@
         "keys": "ctrl+r"
     },
     {
+        "command": "record_voice",
+        "keys": "ctrl+r"
+    },
+    {
         "command": "close_telegram",
         "keys": "ctrl+w"
     },
@@ -148,14 +152,6 @@
         "keys": "ctrl+]"
     },
     {
-        "command": "next_chat",
-        "keys": "ctrl+tab"
-    },
-    {
-        "command": "previous_chat",
-        "keys": "ctrl+backtab"
-    },
-    {
         "command": "previous_chat",
         "keys": "ctrl+pgup"
     },
@@ -166,10 +162,6 @@
     {
         "command": "close_telegram",
         "keys": "ctrl+f4"
-    },
-    {
-        "command": "previous_chat",
-        "keys": "ctrl+shift+tab"
     },
     {
         "command": "previous_folder",
@@ -241,6 +233,10 @@
     },
     {
         "command": "archive_chat",
+        "keys": null
+    },
+    {
+        "command": "record_round",
         "keys": null
     }
 ]

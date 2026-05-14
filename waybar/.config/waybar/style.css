@@ -1,75 +1,51 @@
+/* Grundlegende Bar - colors: Campbell */
 * {
-	/* font-family: JetBrainsMono */
-	font-family: Hack Nerd Font; 
-	font-size: 14pt;
-   font-weight: 500;
-	color: #fcfcfc;
-   min-height: 23px;
-	padding: 0px;
-   border-radius: 0;
-   border-width: 0;
-   border-color: #212627;
+  transition: none;
+  animation: none;
+  border: none;
+  border-radius: 0;
+  /* finding out name of font: fc-list */
+  font-family: Adwaita Sans;
+  font-size: 12px;
+  font-weight: bold;
+  min-height: 0;
 }
 
-/* main waybar window */
+/* Bar-Hintergrund */
 window#waybar {
-	background: #232627;
-   /*margin: -0.5px;*/
+  background-color: #0c0c0c;
+  color: #ffffff;
 }
 
-/* worspaces */
-#workspaces button.active {
-	background: #1b668f;
-   min-width: 15px;
-   border-radius: 0px;
+/* River Tags allgemein */
+#tags {
+  padding: 0 12px;
 }
 
-#workspaces button.persistent {
-   color: #555;
-   min-width: 15px;
-}
-
-#workspaces button:hover {
-	box-shadow: inherit;
-	text-shadow: none;
-	background: none;
-	transition: none;
-	border-color: transparent;
-}
-
+/* Einzelne Tags */
 #tags button {
-	min-width: 30px;
-	border-radius: 0px;
+  padding: 0 4px;
+  margin: 2px 2px;
+  background: transparent;
+  color: #767676;
 }
 
-#tags button.occupied {
-	min-width: 30px;
-	border-radius: 0px;
-}
-
+/* Aktiver Tag */
 #tags button.focused {
-	min-width: 30px;
-	border-radius: 0px;
-	background: #614a73;
-	color: #232627;
+  color: #0c0c0c;
+  background-color: #767676;
 }
 
-#memory {
-	color: #16a085;
+/* Belegte (aber nicht fokussierte) Tags */
+#tags button.occupied:not(.focused) {
+  color: #f2f2f2;
 }
 
-#pulseaudio {
-	color: #3daee9;
+#mpris.paused {
+  color: #767676;
 }
 
-#cpu {
-	color: #fdbc4b;
+#custom-pw {
+	margin: 0px;
+	padding: 2 12px;
 }
-
-/* settings for all listed modules */
-#pulseaudio,
-#cpu,
-#memory {
-	min-width: 60px;
-}
-

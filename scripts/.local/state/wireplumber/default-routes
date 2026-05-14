@@ -1,4 +1,4 @@
 [default-routes]
-alsa_card.pci-0000_08_00.1:output:hdmi-output-1={"channelVolumes":[0.175958, 0.175958], "mute":false, "channelMap":["FL", "FR"], "latencyOffsetNsec":0, "iec958Codecs":[]}
+alsa_card.pci-0000_08_00.1:output:hdmi-output-1={"latencyOffsetNsec":0, "mute":false, "channelVolumes":[0.081191, 0.081191], "channelMap":["FL", "FR"], "iec958Codecs":[]}
 alsa_card.pci-0000_08_00.1:profile:off=["hdmi-output-1"]
 alsa_card.pci-0000_08_00.1:profile:output:hdmi-stereo-extra1=["hdmi-output-1"]

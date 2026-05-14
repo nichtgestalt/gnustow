@@ -1,11 +1,10 @@
-# .profile
+# profile
 
-export EDITOR=nvim
-export BROWSER=firefox-wayland
-export TERM=footclient
+#export EDITOR="bob run nightly"
+export EDITOR="nvim"
+export BROWSER="zen-browser"
+export TERM="kitty"
 export MANPAGER="less -R --use-color -Dd+y -Du+c"
-
-export EXINIT="so ~/.neatvi.exrc"
 
 # Get the aliases and functions
 #[ -f $HOME/.bashrc ] && . $HOME/.bashrc
@@ -27,6 +26,7 @@ fi
 
 # automatically start river on tty1
 if [ -z "$DISPLAY" ] && [ "$(fgconsole)" -eq 1 ]; then
-	exec dbus-run-session river
+	#exec dbus-run-session river
 	#exec dbus-run-session labwc
+	exec dbus-run-session mango
 fi

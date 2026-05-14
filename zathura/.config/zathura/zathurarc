@@ -9,32 +9,36 @@
 
 set adjust-open "best-fit"
 
+set font "hack 10"
+set selection-clipboard clipboard
+
 set recolor false
-set recolor-lightcolor		"#282c34"
-set recolor-darkcolor		"#ffffff"
-set statusbar-fg			"#eff0f1"	
-set statusbar-bg			"#232627"
-set inputbar-fg		"#ffffff"
-set inputbar-bg		"#31363b"
+set recolor-lightcolor		"#d8dee9"
+set recolor-darkcolor		"#2e3440"
+
+set statusbar-fg		"#eff0f1"	
+set statusbar-bg		"#232627"
+
+set inputbar-fg			"#ffffff"
+set inputbar-bg			"#31363b"
+
 set notification-fg		"#232627"
 set notification-bg		"#7f8c8d"
+
 set highlight-color		"#3daee9"
-set highlight-active-color		"#31363b"
-set notification-error-fg		"#ffffff"
-set notification-error-bg		"#c0392b"
-set notification-warning-fg		"#232627"
-set notification-warning-bg		"#fdbc4b"
+set highlight-active-color	"#31363b"
 
-set completion-highlight-fg "#ffffff"
-set completion-highlight-bg "#1b668f"
-set completion-bg "#232627"
-set completion-fg "#fcfcfc"
+set notification-error-fg	"#ffffff"
+set notification-error-bg	"#c0392b"
+set notification-warning-fg	"#232627"
+set notification-warning-bg	"#fdbc4b"
 
-set font "hack 10"
+set completion-highlight-fg	"#ffffff"
+set completion-highlight-bg 	"#1b668f"
+set completion-bg 		"#232627"
+set completion-fg 		"#fcfcfc"
 
 set default-bg "#232627"
 set default-fg	"#ffffff"
-
-set selection-clipboard clipboard
 
 map i recolor

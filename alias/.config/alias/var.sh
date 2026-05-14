@@ -1,5 +1,5 @@
 #!/bin/sh
 
-export EDITOR=nvim
+export EDITOR=kak
 export BROWSER=firefox-wayland
-export TERM=alacritty
+export TERM=foot

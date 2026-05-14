@@ -1,5 +1,0 @@
-#!/bin/bash
-
-bsn=$(basename $1 .md)
-
-pandoc $1 -t ms -o ~/media/office/pdf/${bsn^}.pdf && echo "compiled successfully"
