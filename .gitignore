@@ -1,0 +1,17 @@
+# Private runtime data: this repository is public
+elinks/.config/elinks/cookies*
+elinks/.config/elinks/globhist*
+elinks/.config/elinks/gotohist*
+elinks/.config/elinks/formhist*
+elinks/.config/elinks/searchhist*
+elinks/.config/elinks/bookmarks*
+
+# Machine specific: link to the installed Claude Code version
+scripts/.local/bin/claude
+
+# Notes of another project
+/CLAUDE.md
+
+# Backups
+*.bak
+*.bak[0-9]*
