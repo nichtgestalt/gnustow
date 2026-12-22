@@ -1,0 +1,2 @@
+# Use node to solve YouTube JS challenges (needs python3-yt_dlp_ejs)
+--js-runtimes node

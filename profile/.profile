@@ -1,7 +1,7 @@
 # profile
 
 #export EDITOR="bob run nightly"
-export EDITOR="nvim"
+export EDITOR="vis"
 export BROWSER="zen-browser"
 export TERM="kitty"
 export MANPAGER="less -R --use-color -Dd+y -Du+c"
