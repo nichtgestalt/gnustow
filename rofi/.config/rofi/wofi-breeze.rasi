@@ -1,0 +1,99 @@
+/* wofi-breeze: rofi theme modelled on ~/.config/wofi/style.css (KDE Breeze colors) */
+
+* {
+    background:     #232627;
+    foreground:     #fcfcfc;
+    soft-fg:        #e3e5e7;   /* slightly darker white for unselected entries */
+    dim-blue:       #1b668f;
+    faint:          #7f8c8d;
+    frame:          #7f8c8d;   /* grey window border */
+
+    background-color: transparent;
+    text-color:       @foreground;
+    font:             "Hack Nerd Font 14";
+}
+
+/* The top edge stays at a fixed height, so the prompt does not move when
+   the number of entries changes: the list only grows downward. */
+window {
+    location:         north;
+    anchor:           north;
+    y-offset:         25%;
+    width:            800px;
+    padding:          10px;
+    border:           2px;
+    border-color:     @frame;
+    border-radius:    8px;
+    background-color: @background;
+}
+
+/* wofi #outer-box */
+mainbox {
+    padding:  3px;
+    spacing:  0;
+    children: [ inputbar, listview ];
+}
+
+/* wofi #input: same background, blue line underneath */
+inputbar {
+    padding:       15px;
+    margin:        0 0 5px 0;
+    border:        0 0 1px 0;
+    border-color:  @dim-blue;
+    spacing:       12px;
+    children:      [ prompt, entry ];
+}
+
+/* Nerd Font icons are drawn wider than their advance width and would be cut
+   off or touch the entry, so the prompt gets extra room on both sides */
+prompt {
+    text-color:     @faint;
+    padding:        0 0.6em 0 0.15em;
+    vertical-align: 0.5;
+    expand:         false;
+}
+
+entry {
+    placeholder:       "";
+    cursor:            text;
+}
+
+listview {
+    lines:     8;
+    dynamic:   true;
+    fixed-height: false;
+    scrollbar: false;
+    spacing:   0;
+}
+
+/* wofi #entry */
+element {
+    padding:       5px;
+    margin:        5px;
+    border-radius: 5px;
+}
+
+element-text {
+    text-color:       inherit;
+    background-color: inherit;
+}
+
+element normal.normal,
+element alternate.normal {
+    background-color: transparent;
+    text-color:       @soft-fg;
+}
+
+/* wofi #entry:selected and #text:selected */
+element selected.normal {
+    background-color: @dim-blue;
+    /* Breeze white: contrast 6.1:1 on the blue (dark text had only 2.4:1) */
+    text-color:       @foreground;
+    border-radius:    2px;
+}
+
+/* Bold text for the selected entry. "font" is only read once when the
+   entry is created, so it cannot follow the selection; text-transform can. */
+element-text selected.normal {
+    text-transform: bold;
+}

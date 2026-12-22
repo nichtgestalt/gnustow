@@ -1,0 +1,28 @@
+# ----- Mode -----
+show=drun
+prompt=Launch
+
+# ----- Size and position -----
+width=400
+# height in lines instead of pixels, shrinks when fewer matches are shown
+lines=8
+dynamic_lines=true
+location=center
+# above fullscreen windows too
+layer=overlay
+
+# ----- Search -----
+matching=fuzzy
+insensitive=true
+# update results faster while typing (default 100 ms)
+filter_rate=50
+
+# ----- Speed and looks -----
+allow_images=false
+no_actions=true
+hide_scroll=true
+close_on_focus_loss=true
+
+# ----- Programs -----
+# terminal for desktop entries with Terminal=true
+term=kitty

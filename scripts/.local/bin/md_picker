@@ -1,0 +1,44 @@
+#!/bin/sh
+# md_picker - pick a Markdown file below a directory in fzf, open it in vis
+# Usage: md_picker [DIRECTORY]   (default: ~/Projekte/physiotherapy)
+#
+# fzf shows a preview of the highlighted file, rendered by bat.
+# Hidden files and directories are skipped.
+
+set -eu
+
+dir=${1:-$HOME/Projekte/physiotherapy}
+
+if [ ! -d "$dir" ]; then
+    printf 'Error: directory not found: %s\n' "$dir" >&2
+    exit 1
+fi
+
+# Work inside $dir so fzf lists short relative paths
+cd -- "$dir"
+
+file=$(
+    find . -mindepth 1 -name '.*' -prune -o \
+        -type f \( -iname '*.md' -o -iname '*.markdown' \) -print |
+    sed 's|^\./||' |
+    sort |
+    fzf -e -i \
+        --prompt='select file: ' \
+        --layout=reverse \
+        --border=sharp \
+        --border-label=' M A R K D O W N ' \
+        --padding=3 \
+        --no-scrollbar \
+        --color='bg:-1,fg:7' \
+        --color='bg+:-1,fg+:-1' \
+        --color='prompt:4:bold' \
+        --color='border:-1' \
+        --pointer='@>' \
+        --color='pointer:5:bold' \
+        --color='hl:4,hl+:-1:4' \
+        --color='info:8' \
+        --color='gutter:0' \
+        --preview='bat --theme=base16 --color=always --language=markdown -- {}'
+) || exit 0   # fzf aborted (Esc / Ctrl-C) or nothing found: quit quietly
+
+exec vis -- "$file"

@@ -1,0 +1,87 @@
+#!/bin/sh
+# newsboat_open - ask in rofi what to do with a link from newsboat
+# Usage: newsboat_open URL
+#
+# Set in ~/.config/newsboat/config:   browser "~/.local/bin/newsboat_open %u"
+#
+# Actions:
+#   watch             play in mpv
+#   open in browser   $BROWSER (falls back to xdg-open)
+#   download music    ytdl -m, in the background
+#   download video    ytdl -v, in the background
+#
+# Everything is started detached and without the terminal as input, so
+# newsboat is never blocked and keeps its keys.
+# Downloads report through notifications; ytdl's output (without the progress
+# lines) and all errors go to ${XDG_CACHE_HOME:-~/.cache}/newsboat_open.log
+
+set -eu
+
+name=newsboat_open
+log="${XDG_CACHE_HOME:-$HOME/.cache}/$name.log"
+mkdir -p "${log%/*}"
+exec 2>>"$log"
+printf '\n[%s] %s %s\n' "$(date '+%F %T')" "$0" "$*" >&2
+
+fail() {
+    printf 'Error: %s\n' "$1" >&2
+    notify-send "$name" "$1" || true
+    exit 1
+}
+
+[ "$#" -eq 1 ] && [ -n "$1" ] || fail "Usage: $name URL"
+url=$1
+browser=${BROWSER:-xdg-open}
+
+# Show the URL above the menu; rofi reads -mesg as Pango markup, so escape it
+mesg=$(printf '%s' "$url" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
+
+# -format i: rofi prints the index of the chosen line, not its text
+choice=$(printf '%s\n' \
+    'watch' \
+    'open in browser' \
+    'download music' \
+    'download video' |
+    rofi -dmenu -i -no-custom -format i -p '' -l 4 -mesg "$mesg") || exit 0
+
+# Run ytdl in the background. Its output is collected in a temporary file and
+# then appended to the log without yt-dlp's progress lines, which would
+# otherwise fill it with hundreds of lines per download.
+# ytdl sends its own notification when it finishes or fails.
+download() {
+    notify-send "$name" "Download started: $url" || true
+    # $1..$3 are meant for the inner sh, hence the single quotes; $log is
+    # only passed on as a name, not read here
+    # shellcheck disable=SC2016,SC2094
+    setsid -f sh -c '
+        out=$(mktemp) || exit 1
+        ytdl "$1" "$2" > "$out" 2>&1
+        status=$?
+        grep -v "^\[download\] *[0-9.]*%" "$out" >> "$3"
+        rm -f -- "$out"
+        [ "$status" -eq 0 ] ||
+            notify-send -u critical "$0" "Download failed, see $3"
+    ' "$name" "$1" "$url" "$log" < /dev/null > /dev/null 2>> "$log"
+}
+
+case $choice in
+    0)
+        printf 'watch %s\n' "$url" >&2
+        setsid -f mpv --keep-open=yes -- "$url" </dev/null >/dev/null 2>>"$log"
+        ;;
+    1)
+        printf 'browser (%s) %s\n' "$browser" "$url" >&2
+        setsid -f "$browser" "$url" </dev/null >/dev/null 2>>"$log"
+        ;;
+    2)
+        printf 'download music %s\n' "$url" >&2
+        download -m
+        ;;
+    3)
+        printf 'download video %s\n' "$url" >&2
+        download -v
+        ;;
+    *)
+        exit 0
+        ;;
+esac

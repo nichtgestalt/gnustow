@@ -1,0 +1,49 @@
+#!/bin/sh
+# wallpaper_picker - browse wallpapers with fzf, image preview on the right (kitty icat)
+# Usage: wallpaper_picker [DIRECTORY]
+# Prints the full path of the chosen image, e.g.:
+#   swaybg -m fill -i "$(wallpaper_picker)"
+# Needs to run inside kitty (kitty graphics protocol).
+
+set -eu
+
+# Internal: called by fzf to draw the preview of one image
+if [ "${1:-}" = "--preview" ]; then
+    dim="${FZF_PREVIEW_COLUMNS}x${FZF_PREVIEW_LINES}"
+    # If the preview reaches the bottom of the terminal, use one line less,
+    # otherwise the image scrolls the terminal
+    rows=$(stty size </dev/tty | awk '{ print $1 }')
+    if [ $((FZF_PREVIEW_TOP + FZF_PREVIEW_LINES)) -eq "$rows" ]; then
+        dim="${FZF_PREVIEW_COLUMNS}x$((FZF_PREVIEW_LINES - 1))"
+    fi
+    # --unicode-placeholder lets fzf move/clear the image like normal text
+    kitty icat --clear --transfer-mode=memory --unicode-placeholder \
+        --stdin=no --place="${dim}@0x0" "$2" | sed '$d'
+    exit 0
+fi
+
+dir=${1:-"$HOME/Bilder/wallpaper"}
+
+if [ ! -d "$dir" ]; then
+    printf 'Directory not found: %s\n' "$dir" >&2
+    exit 1
+fi
+
+if [ -z "${KITTY_WINDOW_ID:-}" ]; then
+    printf 'wallpaper_picker: needs kitty for the image preview\n' >&2
+    exit 1
+fi
+
+cd "$dir"
+
+# Relative paths (category/file) keep the list short and readable
+choice=$(find . -mindepth 1 -name '.*' -prune -o -type f \( \
+    -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o \
+    -iname '*.webp' -o -iname '*.gif' -o -iname '*.svg' \) -print |
+    sed 's|^\./||' |
+    sort |
+    fzf --prompt 'Wallpaper> ' \
+        --preview "'$0' --preview {}" \
+        --preview-window 'right,60%,border-left') || exit 0
+
+printf '%s/%s\n' "$dir" "$choice"

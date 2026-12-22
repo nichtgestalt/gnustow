@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+
+set -u
+
+last_layout=""
+
+mmsg watch all-monitors | jq --unbuffered -r '
+  [.monitors[] | select(.active == true) | .layout_symbol][0] // "?"
+' | while IFS= read -r layout; do
+    [ "$layout" = "$last_layout" ] && continue
+    last_layout=$layout
+
+    case "$layout" in
+        T)  name="Tile" ;;
+	S)  name="Scroller" ;;
+	G)  name="Grid" ;;
+	M)  name="Monocle" ;;
+	K)  name="Deck" ;;
+        CT) name="Center Tile" ;;
+	RT) name="Right Tile" ;;
+        VS) name="Vertical Scroller" ;;
+	VT) name="Vertical Tile" ;;
+	VG) name="Vertical Grid" ;;
+	VK) name="Vertical Deck" ;;
+        DW) name="Dwindle" ;;
+        F)  name="Fair" ;;
+        VF) name="Vertical Fair" ;;
+        *)  name="$layout" ;;
+    esac
+
+    jq -cn \
+        --arg text "$name" \
+        --arg tooltip "MangoWC Layout: $name ($layout)" \
+        --arg class "layout-$layout" \
+        '{
+            text: $text,
+            tooltip: $tooltip,
+            class: $class
+        }'
+done

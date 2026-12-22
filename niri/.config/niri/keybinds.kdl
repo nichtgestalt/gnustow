@@ -1,0 +1,51 @@
+// keybinds managed by niri-settings. Consider moving existing binds here.
+
+// planed keybindings
+//
+// - [ ] fuzzel + onyx (note taking)
+// - [ ] expand focused window to full width
+
+binds {
+	super+shift+F1 { show-hotkey-overlay; }
+	super+return { spawn "kitty"; }
+	super+space { spawn "fuzzel"; }
+	super+B { spawn "firefox"; }
+
+	super+X { close-window; }
+	super+L { toggle-window-floating; }
+	super+D { maximize-column; } // toggle
+
+	super+shift+Q { quit; }
+	super+shift+C { spawn-sh "niri msg action load-config-file"; }
+	
+	super+Left  { focus-column-left; }
+	super+Down  { focus-window-down; }
+	super+Up    { focus-window-up; }
+	super+Right { focus-column-right; }
+	super+N     { focus-column-left; }
+	super+R     { focus-window-down; }
+	super+G     { focus-window-up; }
+	super+T     { focus-column-right; }
+	
+	super+F { move-column-right; }
+	super+H { move-column-left; }
+	
+	super+1 { focus-workspace 1; }
+	super+2 { focus-workspace 2; }
+	super+3 { focus-workspace 3; }
+	super+4 { focus-workspace 4; }
+	super+5 { focus-workspace 5; }
+	super+6 { focus-workspace 6; }
+	super+7 { focus-workspace 7; }
+	super+8 { focus-workspace 8; }
+	super+9 { focus-workspace 9; }
+	super+shift+1 { move-column-to-workspace 1; }
+	super+shift+2 { move-column-to-workspace 2; }
+	super+shift+3 { move-column-to-workspace 3; }
+	super+shift+4 { move-column-to-workspace 4; }
+	super+shift+5 { move-column-to-workspace 5; }
+	super+shift+6 { move-column-to-workspace 6; }
+	super+shift+7 { move-column-to-workspace 7; }
+	super+shift+8 { move-column-to-workspace 8; }
+	super+shift+9 { move-column-to-workspace 9; }
+}

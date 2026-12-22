@@ -1,0 +1,49 @@
+#!/bin/sh
+# pdfsearch.sh - Suchbegriff -> fzf-Auswahl -> Zathura mit gesetzter Suche
+# Aufruf: pdfsearch.sh SUCHBEGRIFF [ORDNER]
+
+set -eu
+
+standard_ordner="$HOME/Dokumente/physiotherapy/ch_11-24/"
+
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
+    printf 'Aufruf: %s SUCHBEGRIFF [ORDNER]\n' "$0" >&2
+    exit 2
+fi
+
+begriff=$1
+ordner=${2:-$standard_ordner}
+
+if [ ! -d "$ordner" ]; then
+    printf 'Ordner nicht gefunden: %s\n' "$ordner" >&2
+    exit 1
+fi
+
+# Per Umgebungsvariable an die fzf-Vorschau weitergeben
+SUCHBEGRIFF=$begriff
+export SUCHBEGRIFF
+
+# Alle PDFs sammeln, die den Begriff enthalten
+treffer=$(find "$ordner" -type f -iname '*.pdf' -exec sh -c '
+    begriff=$1
+    shift
+    for datei do
+        if pdftotext "$datei" - 2>/dev/null | grep -qiF -- "$begriff"; then
+            printf "%s\n" "$datei"
+        fi
+    done
+' sh "$begriff" {} +)
+
+if [ -z "$treffer" ]; then
+    printf 'Keine Treffer fuer "%s" in %s\n' "$begriff" "$ordner" >&2
+    exit 1
+fi
+
+# Auswahl in fzf (Esc = Abbruch)
+datei=$(printf '%s\n' "$treffer" | fzf \
+    --preview 'pdftotext {} - | grep -iFn --color=always -- "$SUCHBEGRIFF"') || exit 0
+
+[ -n "$datei" ] || exit 0
+
+# Zathura starten, Suche ist bereits gesetzt (n / N springt zwischen Treffern)
+setsid -f zathura --find "$begriff" -- "$datei" >/dev/null 2>&1

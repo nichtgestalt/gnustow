@@ -1,5 +1,5 @@
 = List Usb Devices =
 
-- based on lsusb + bugswriter video
+- based on lsusb, usbip + bugswriter video
 - Piped into Rofi
 - Choosed device auf PC nutzbar

@@ -1,39 +1,147 @@
 #!/bin/sh
+# musicfinder - pick music or a live wallpaper in rofi, play it with mpv / mpvpaper
+#
+# Usage:
+#   musicfinder --media-dir        pick an album folder, play its tracks in order
+#   musicfinder --playlist         pick a track, then the whole collection shuffled
+#   musicfinder --stop             stop the music started by musicfinder
+#   musicfinder --live-wallpaper   pick a video as animated wallpaper (mpvpaper)
+#   musicfinder --wallpaper-off    stop the live wallpaper, restore swaybg
+#
+# Directories can be overridden with MUSICFINDER_MUSIC_DIR and
+# MUSICFINDER_WALLPAPER_DIR.
+
+set -eu
+
+music_dir=${MUSICFINDER_MUSIC_DIR:-"$HOME/Musik"}
+wallpaper_dir=${MUSICFINDER_WALLPAPER_DIR:-"$HOME/Videos/livewallpaper"}
+static_wallpaper="$HOME/.config/mango/wallpaper.png"
+
+# The IPC socket tags our own mpv instance, so only that one gets stopped
+socket="${XDG_RUNTIME_DIR:-/tmp}/musicfinder.sock"
+playlist="${XDG_CACHE_HOME:-$HOME/.cache}/musicfinder/playlist.m3u"
+
+die() {
+    printf 'musicfinder: %s\n' "$*" >&2
+    exit 1
+}
+
+usage() {
+    sed -n '4,9s/^# \{0,1\}//p' "$0" >&2
+    exit 1
+}
+
+require_dir() {
+    [ -d "$1" ] || die "directory not found: $1"
+}
+
+# Wider than the global rofi theme (long track names). rofi -dmenu keeps no
+# history, so the shuffled order stays as it is.
+# -no-custom: only entries from the list can be chosen
+menu() {
+    rofi -dmenu -i -no-custom -theme-str 'window { width: 50%; }' -p "$1"
+}
+
+# Print all audio files below $1, skipping hidden files and directories
+list_audio() {
+    find "$1" -mindepth 1 -name '.*' -prune -o -type f \( \
+        -iname '*.opus' -o -iname '*.ogg' -o -iname '*.mp3' -o \
+        -iname '*.flac' -o -iname '*.m4a' -o -iname '*.wav' \) -print
+}
+
+# Print all video files below $1, skipping hidden files and directories
+list_videos() {
+    find "$1" -mindepth 1 -name '.*' -prune -o -type f \( \
+        -iname '*.mp4' -o -iname '*.mkv' -o -iname '*.webm' -o \
+        -iname '*.mov' -o -iname '*.avi' -o -iname '*.gif' \) -print
+}
+
+# Read full paths on stdin, show file names in rofi, print the chosen full path
+# $1: prompt, $2: order of the list (shuffle or sort)
+pick_file() {
+    paths=$(cat)
+    [ -n "$paths" ] || die "nothing found"
+    name=$(printf '%s\n' "$paths" | awk -F/ '{ print $NF }' | sort -u | order "$2" | menu "$1") || exit 0
+    [ -n "$name" ] || exit 0
+    printf '%s\n' "$paths" | awk -F/ -v name="$name" '$NF == name { print; exit }'
+}
+
+order() {
+    case $1 in
+        shuffle) shuf ;;
+        *) cat ;;
+    esac
+}
+
+stop_music() {
+    pkill -f -- "--input-ipc-server=$socket" || true
+    # Wait (max. 2 s) so the old instance does not remove the new socket
+    i=0
+    while pgrep -f -- "--input-ipc-server=$socket" >/dev/null && [ "$i" -lt 20 ]; do
+        sleep 0.1
+        i=$((i + 1))
+    done
+}
+
+# Play the prepared playlist file in the background
+play_playlist() {
+    [ -s "$playlist" ] || die "no audio files found"
+    stop_music
+    setsid -f mpv --no-terminal --no-video --input-ipc-server="$socket" \
+        --playlist="$playlist" >/dev/null 2>&1
+}
 
 media_dir() {
-	choice=$(ls -1d $HOME/media/music/*/ | awk -F"/" '{print $(NF-1)}' | rofi -dmenu -p 'Music')
-	[ -z $choice ] && exit
-	mdir=$HOME/media/music/$choice
-	pkill mpv
-	mpv --no-terminal --no-video --quiet --shuffle $mdir &
+    require_dir "$music_dir"
+    choice=$(find "$music_dir" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%f\n' |
+        shuf | menu '') || exit 0
+    [ -n "$choice" ] || exit 0
+    [ -d "$music_dir/$choice" ] || die "no such folder: $choice"
+
+    mkdir -p "$(dirname "$playlist")"
+    # Track order: file names start with the track number (01_, 02_, ...)
+    list_audio "$music_dir/$choice" | sort -V >"$playlist"
+    play_playlist
+}
+
+playlist() {
+    require_dir "$music_dir"
+    file=$(list_audio "$music_dir" | pick_file '󰲹' shuffle)
+    [ -n "$file" ] || exit 0
+
+    # Chosen track first, the rest of the collection shuffled behind it
+    mkdir -p "$(dirname "$playlist")"
+    {
+        printf '%s\n' "$file"
+        list_audio "$music_dir" | grep -vxF -- "$file" | shuf
+    } >"$playlist"
+    play_playlist
 }
 
 live_wallpaper() {
-		dnwp_choice=$(ls -1d $HOME/media/video/livewallpaper/* | awk -F"/" '{print $NF}' | rofi -dmenu -p 'Live Wallpaper' -theme ~/.config/rofi/theme02.rasi)
-		[ -z $dnwp_choice ] && exit
-		dnwp_file=$HOME/media/video/livewallpaper/$dnwp_choice
-		pkill mpv
-		mpvpaper -o "--script=~/.config/mpv/scripts/mpris.so" '*' $dnwp_file &
+    require_dir "$wallpaper_dir"
+    file=$(list_videos "$wallpaper_dir" | pick_file '󰸉' sort)
+    [ -n "$file" ] || exit 0
+
+    pkill -x mpvpaper || true
+    # swaybg sits on the same background layer and would hide the video
+    pkill -x swaybg || true
+    # -p: pause while the wallpaper is hidden, saves CPU
+    setsid -f mpvpaper -p -o "no-audio loop panscan=1.0" '*' "$file" >/dev/null 2>&1
 }
 
-playlist() {		
-	musicdir=$HOME/media/music/
-	playlist=$HOME/.local/share/playlist.m3u
-	find $musicdir -name *.mp3 -o -name *.flac > $playlist
-	tn_choice=$(awk -F"/" '{print NR-1 " " $NF}' $playlist | shuf | rofi -dmenu -p 'Start playlist at:' -theme ~/.config/rofi/theme02.rasi | awk '{print $1}' )
-	[ -z $tn_choice ] && exit
-	pkill mpv
-	# mpvpaper '*' $playlist -o "--playlist-start=$tn_choice --script=~/.config/mpv/scripts/mpris.so --shuffle"
-	mpv $playlist --no-terminal --no-video --quiet --shuffle --playlist-start=$tn_choice
+wallpaper_off() {
+    pkill -x mpvpaper || true
+    if ! pgrep -x swaybg >/dev/null; then
+        setsid -f swaybg -m fill -i "$static_wallpaper" >/dev/null 2>&1
+    fi
 }
 
-case $1 in
-	'--media-dir')
-		media_dir ;;
-	'--live-wallpaper') # muss noch verbessert werden!
-		live_wallpaper ;;
-	'--playlist')
-		playlist ;;
+case ${1:-} in
+    --media-dir) media_dir ;;
+    --playlist) playlist ;;
+    --stop) stop_music ;;
+    --live-wallpaper) live_wallpaper ;;
+    --wallpaper-off) wallpaper_off ;;
+    *) usage ;;
 esac
-
-# version 0.2

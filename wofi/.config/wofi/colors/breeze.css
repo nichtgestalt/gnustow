@@ -1,0 +1,41 @@
+
+/* KDE Breeze (Ported from Konsole) */
+
+@define-color background         #232627;
+@define-color foreground         #fcfcfc;
+
+@define-color dim_foreground     #eff0f1;
+@define-color bright_foregroud   #ffffff;
+
+@define-color faint_background   #495459;
+@define-color intense_background #000000;
+
+/* Normal colors */
+@define-color black      #31363b;
+@define-color red        #ed1515;
+@define-color green      #11d116;
+@define-color yellow     #f67400;
+@define-color blue       #1d99f3;
+@define-color magenta    #9b59b6;
+@define-color cyan       #1abc9c;
+@define-color white      #fcfcfc;
+
+/* Bright colors */
+@define-color bright_black      #7f8c8d;
+@define-color bright_red        #c0392b;
+@define-color bright_green      #1cdc9a;
+@define-color bright_yellow     #fdbc4b;
+@define-color bright_blue       #3daee9;
+@define-color bright_magenta    #8e44ad;
+@define-color bright_cyan       #16a085;
+@define-color bright_white      #ffffff;
+
+/* Dim colors */
+@define-color dim_black     #31363b;
+@define-color dim_red       #783228;
+@define-color dim_green     #17a262;
+@define-color dim_yellow    #b65619;
+@define-color dim_blue      #1b668f;
+@define-color dim_magenta   #614a73;
+@define-color dim_cyan      #186c60;
+@define-color dim_white     #63686d;

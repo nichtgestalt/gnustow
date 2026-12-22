@@ -1,0 +1,174 @@
+#!/bin/sh
+# nightlight - warm screen colors in the evening, driven by the clock
+#
+#   nightlight watch     run in the background, switch phases on time
+#   nightlight toggle    pause / resume the night light
+#   nightlight status    print the current state as JSON for waybar
+#
+# Phases:
+#   day     from day_start   to dusk_start    wlsunset is off
+#   dusk    from dusk_start  to night_start   temp_dusk
+#   night   from night_start to day_start     temp_night
+
+# ----- Settings -----
+dusk_start="19:00"
+night_start="21:00"
+day_start="07:00"
+
+temp_dusk=4500
+temp_night=3500
+
+# how often the clock is checked (seconds)
+check_interval=60
+
+# must match "signal" of custom/nightlight in waybar
+waybar_signal=8
+
+runtime_dir="${XDG_RUNTIME_DIR:-/tmp}"
+phase_file="$runtime_dir/nightlight.phase"
+pause_file="$runtime_dir/nightlight.paused"
+lock_file="$runtime_dir/nightlight.lock"
+
+
+# ##### Helpers #####
+
+# "19:00" -> 1900
+time_to_number() {
+    echo "$1" | tr -d ':'
+}
+
+current_phase() {
+    now=$(date +%H%M)
+    dusk=$(time_to_number "$dusk_start")
+    night=$(time_to_number "$night_start")
+    day=$(time_to_number "$day_start")
+
+    if [ "$now" -ge "$night" ] || [ "$now" -lt "$day" ]; then
+        echo night
+    elif [ "$now" -ge "$dusk" ]; then
+        echo dusk
+    else
+        echo day
+    fi
+}
+
+is_paused() {
+    [ -f "$pause_file" ]
+}
+
+refresh_waybar() {
+    pkill -RTMIN+"$waybar_signal" -x waybar
+}
+
+
+# ##### wlsunset #####
+
+stop_wlsunset() {
+    pkill -x wlsunset
+}
+
+# wlsunset has no "fixed temperature" option.
+# High and low temperature 1 K apart keep the color constant.
+start_wlsunset() {
+    temp=$1
+    wlsunset -t "$temp" -T "$((temp + 1))" -S 06:00 -s 18:00 \
+        > /dev/null 2>&1 &
+}
+
+# $2 = "quiet": do not signal waybar (see watch_clock)
+apply_phase() {
+    phase=$1
+    stop_wlsunset
+
+    case $phase in
+        dusk)  start_wlsunset "$temp_dusk" ;;
+        night) start_wlsunset "$temp_night" ;;
+        day)   ;;
+    esac
+
+    echo "$phase" > "$phase_file"
+    [ "${2:-}" = quiet ] || refresh_waybar
+}
+
+
+# ##### Commands #####
+
+watch_clock() {
+    # only one watcher at a time
+    exec 9> "$lock_file"
+    if ! flock -n 9; then
+        echo "nightlight: watcher is already running" >&2
+        exit 1
+    fi
+
+    last_phase=""
+    while true; do
+        if is_paused; then
+            phase=day
+        else
+            phase=$(current_phase)
+        fi
+
+        if [ "$phase" != "$last_phase" ]; then
+            # The first phase is applied without signalling waybar: at login
+            # mango starts waybar and this watcher at the same moment. Until
+            # waybar has set up its signal handler, SIGRTMIN+8 terminates it
+            # (default action), and the bar silently disappears. Waybar reads
+            # the status itself when it starts, so the signal is not needed.
+            if [ -z "$last_phase" ]; then
+                apply_phase "$phase" quiet
+            else
+                apply_phase "$phase"
+            fi
+            last_phase=$phase
+        fi
+
+        sleep "$check_interval"
+    done
+}
+
+toggle_pause() {
+    if is_paused; then
+        rm -f "$pause_file"
+        apply_phase "$(current_phase)"
+    else
+        touch "$pause_file"
+        apply_phase day
+    fi
+}
+
+print_status() {
+    phase=$(current_phase)
+
+    if is_paused; then
+        state=paused
+    else
+        state=$phase
+    fi
+
+    case $state in
+        day)    tooltip="Night light: off (day)" ;;
+        dusk)   tooltip="Night light: dusk, $temp_dusk K" ;;
+        night)  tooltip="Night light: night, $temp_night K" ;;
+        paused) tooltip="Night light: paused" ;;
+    esac
+    tooltip="$tooltip\\nDusk $dusk_start  Night $night_start  Day $day_start"
+
+    # text:  plain word, can be shown with {text} in waybar
+    # alt:   selects the icon from "format-icons" in waybar
+    # class: CSS class, e.g. #custom-nightlight.night
+    printf '{"text": "%s", "alt": "%s", "class": "%s", "tooltip": "%s"}\n' \
+        "$state" "$state" "$state" "$tooltip"
+}
+
+show_help() {
+    echo "Usage: nightlight watch | toggle | status"
+}
+
+
+case $1 in
+    watch)  watch_clock ;;
+    toggle) toggle_pause ;;
+    status) print_status ;;
+    *)      show_help ;;
+esac

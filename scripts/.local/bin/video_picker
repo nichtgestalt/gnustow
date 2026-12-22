@@ -1,0 +1,79 @@
+#!/bin/sh
+# video_picker - pick a video below a directory in rofi, play it in mpv
+# Usage: video_picker [DIRECTORY]   (default: current directory)
+#
+# The list of videos is written to a cache file, one per directory:
+#   ${XDG_CACHE_HOME:-~/.cache}/video_picker/<directory path>.list
+# rofi reads that file. The file is only built when it does not exist yet, or
+# when a file was added, removed or renamed below the directory since then.
+# Messages and errors are written to ${XDG_CACHE_HOME:-~/.cache}/video_picker.log
+
+set -eu
+
+name=video_picker
+cache_root="${XDG_CACHE_HOME:-$HOME/.cache}"
+log="$cache_root/$name.log"
+mkdir -p "$cache_root/$name"
+exec 2>>"$log"
+printf '\n[%s] %s %s\n' "$(date '+%F %T')" "$0" "$*" >&2
+
+fail() {
+    printf 'Error: %s\n' "$1" >&2
+    notify-send "$name" "$1" || true
+    exit 1
+}
+
+dir=${1:-.}
+[ -d "$dir" ] || fail "Directory not found: $dir"
+
+# Absolute path without trailing slash, so the prefix can be cut off cleanly
+dir=$(cd -- "$dir" && pwd -P)
+dir=${dir%/}
+
+# One cache file per directory: /home/x/Projekte -> %home%x%Projekte.list
+cache="$cache_root/$name/$(printf '%s' "${dir:-/}" | tr '/' '%').list"
+
+# Write all videos relative to $dir into the cache file, hidden entries skipped.
+# The list goes to a temporary name first and is moved into place when done,
+# so rofi never reads a half-written file.
+build_cache() {
+    find "${dir:-/}" -mindepth 1 -name '.*' -prune -o -type f \( \
+        -iname '*.mp4' -o -iname '*.mkv' -o -iname '*.webm' -o \
+        -iname '*.mov' -o -iname '*.avi' \) -print |
+        cut -c "$((${#dir} + 2))-" |
+        sort > "$cache.new"
+    mv -f -- "$cache.new" "$cache"
+    printf 'cache built: %s\n' "$cache" >&2
+}
+
+# Adding, removing or renaming a file changes the mtime of its directory,
+# so one directory newer than the cache file means the list is outdated.
+if [ ! -s "$cache" ]; then
+    build_cache
+elif [ -n "$(find "${dir:-/}" -name '.*' -prune -o \
+        -type d -newer "$cache" -print 2>/dev/null | head -n 1)" ]; then
+    build_cache
+else
+    printf 'cache used: %s\n' "$cache" >&2
+fi
+
+count=$(wc -l < "$cache")
+count=$((count + 0))
+printf '%s videos in %s\n' "$count" "$dir" >&2
+[ "$count" -gt 0 ] || fail "No videos found in $dir"
+
+lines=$count
+[ "$lines" -le 8 ] || lines=8
+
+# -no-custom: only entries from the list can be chosen
+choice=$(rofi -dmenu -i -no-custom -p "" \
+    -l "$lines" < "$cache") || exit 0
+[ -n "$choice" ] || exit 0
+
+file="$dir/$choice"
+[ -f "$file" ] || fail "No such file: $file"
+
+# --keep-open: stay on the last frame instead of closing when playback ends
+# Detach mpv so the caller is not blocked; its output goes to the log
+printf 'open %s\n' "$file" >&2
+setsid -f mpv --keep-open=yes -- "$file" >/dev/null 2>>"$log"

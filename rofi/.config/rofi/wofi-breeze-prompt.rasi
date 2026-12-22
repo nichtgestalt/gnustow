@@ -1,0 +1,22 @@
+/* wofi-breeze-prompt: single-line text prompt based on wofi-breeze.rasi.
+   Same colors and font, but no list: only the input bar is shown.
+   Use with: rofi -dmenu -theme wofi-breeze-prompt -p "PROMPT" < /dev/null */
+
+@import "~/.config/rofi/wofi-breeze.rasi"
+
+window {
+    width: 600px;
+}
+
+mainbox {
+    children: [ inputbar ];
+}
+
+inputbar {
+    margin: 0;
+}
+
+entry {
+    placeholder:       "Search term ...";
+    placeholder-color: @faint;
+}

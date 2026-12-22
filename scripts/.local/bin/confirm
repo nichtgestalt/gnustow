@@ -1,0 +1,36 @@
+#!/bin/sh
+# Ask for confirmation with a rofi yes/no dialog, then run a command.
+#
+# Usage: confirm "PROMPT" "COMMAND"
+#   confirm "Reboot now?" "systemctl reboot"
+#   confirm "Suspend?"    "swaylock -f && systemctl suspend"
+#
+# COMMAND is run with sh -c, so pipes and && work.
+# Keys: Enter = selected entry, y = yes, n / Escape = no.
+# "No" is preselected, so a stray Enter does nothing harmful.
+# Theme: ~/.config/rofi/confirm.rasi
+
+if [ $# -ne 2 ]; then
+	echo "Usage: confirm \"PROMPT\" \"COMMAND\"" >&2
+	exit 2
+fi
+
+prompt=$1
+cmd=$2
+
+choice=$(printf 'Yes\nNo\n' | rofi -dmenu \
+	-theme confirm \
+	-p "$prompt" \
+	-no-custom \
+	-selected-row 1 \
+	-kb-custom-1 y \
+	-kb-custom-2 n)
+status=$?
+
+case $status in
+	0)  [ "$choice" = "Yes" ] || exit 1 ;;   # Enter / click
+	10) ;;                                     # y
+	*)  exit 1 ;;                              # n, Escape, error
+esac
+
+exec sh -c "$cmd"

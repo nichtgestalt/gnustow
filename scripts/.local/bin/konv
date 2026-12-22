@@ -1,49 +1,174 @@
 #!/bin/bash
+#
+# konv - compile Markdown or groff source into a PDF
+#
+# Usage: konv <file.md|file.markdown|file.ms|file.me|file.mm|file.mom>
+# Output: ~/Dokumente/pdf/<Name>.pdf (first letter capitalised)
+#
+# Requires: groff + groff-perl (gropdf), pandoc for Markdown,
+#           ImageMagick (magick) for images in Markdown
 
-# compile groff into pdf
-#bsn=$(basename $1 .md)
-#groff -k -ms $1 -T pdf > ~/media/office/pdf/${bsn^}.pdf && echo "compiled successfully"
-#bsn=$(basename $1 .md)
-#pandoc $1 -t ms -o ~/media/office/pdf/${bsn^}.pdf && echo "compiled successfully"
-#################
+# --- settings ---------------------------------------------------------------
+PDF_DIR="$HOME/Dokumente/pdf"
+POINT_SIZE="11p"        # body text size for Markdown documents
+LINE_HEIGHT="14p"       # line spacing for Markdown documents
+
+# --- arguments --------------------------------------------------------------
+if [ $# -ne 1 ]; then
+    echo "Usage: $(basename "$0") <file>" >&2
+    exit 1
+fi
 
 FILE_PATH="$1"
+if [ ! -f "$FILE_PATH" ]; then
+    echo "Error: File not found: $FILE_PATH" >&2
+    exit 1
+fi
+
 FILE_NAME=$(basename "$FILE_PATH")
-BASE_NAME=$(echo "$FILE_NAME" | sed 's/\.[^.]*$//')
+BASE_NAME="${FILE_NAME%.*}"
+EXTENSION="${FILE_NAME##*.}"
+EXTENSION="${EXTENSION,,}"
 
-EXTENSION=$(echo "$FILE_NAME" | awk -F . '{print $NF}' | tr '[:upper:]' '[:lower:]')
+PDF_PATH="$PDF_DIR/${BASE_NAME^}.pdf"
+mkdir -p "$PDF_DIR"
 
-PDF_DIR="$HOME/media/pdf"
-PDF_NAME=$(echo "$BASE_NAME" | sed 's/^./\U&/')
-PDF_PATH="$PDF_DIR/${PDF_NAME}.pdf"
+# --- dependency check -------------------------------------------------------
+require() {
+    if ! command -v "$1" >/dev/null 2>&1; then
+        echo "Error: $1 not found${2:+ ($2)}" >&2
+        exit 1
+    fi
+}
+require groff
+require gropdf "install groff-perl"
 
-# Case-Statement für verschiedene Dateitypen
+# --- temporary files --------------------------------------------------------
+# Build into a temp file so a failed run never leaves an empty or broken PDF.
+TMP_DIR=$(mktemp -d)
+trap 'rm -rf "$TMP_DIR"' EXIT
+TMP_PDF="$TMP_DIR/out.pdf"
+
+# pandoc's ms writer drops link targets, so turn links into groff
+# .pdfhref requests to keep them clickable in the PDF.
+LINK_FILTER="$TMP_DIR/links.lua"
+cat > "$LINK_FILTER" <<'EOF'
+local function esc(s)
+  return (s:gsub('\\', '\\[rs]'):gsub('"', '\\[dq]'))
+end
+
+function Link(el)
+  if el.target:sub(1, 1) == '#' then return nil end
+  local text = esc(pandoc.utils.stringify(el.content))
+  return pandoc.RawInline('ms',
+    '\\c\n.pdfhref W -D "' .. esc(el.target) .. '" -A "\\c" -- "' .. text .. '"\n\\&')
+end
+EOF
+
+# groff can only place PDF and EPS pictures; pandoc's ms writer turns any
+# other image into a comment, so PNG, JPEG etc. would be missing from the PDF.
+# This filter converts them to PDF in the temp dir with ImageMagick and uses
+# absolute paths, because image paths are relative to the Markdown file, not
+# to the directory vis runs konv in.
+IMAGE_FILTER="$TMP_DIR/images.lua"
+cat > "$IMAGE_FILTER" <<'EOF'
+local src_dir = os.getenv('KONV_SRC_DIR')
+local tmp_dir = os.getenv('KONV_TMP_DIR')
+local count = 0
+
+function Image(el)
+  local src = el.src
+  if src:match('^%a[%w+.-]*://') then return nil end      -- remote: leave it
+  if not pandoc.path.is_absolute(src) then
+    src = pandoc.path.join({src_dir, src})
+  end
+  local ext = (src:match('%.([%w]+)$') or ''):lower()
+  if ext == 'pdf' or ext == 'eps' then
+    el.src = src
+    return el
+  end
+  count = count + 1
+  local out = pandoc.path.join({tmp_dir, 'img' .. count .. '.pdf'})
+  -- 96 dpi and at most 600 px wide: small pictures stay small, wide ones
+  -- fit the text width (6.25 in)
+  local ok = pcall(pandoc.pipe, 'magick',
+    {src, '-resize', '600x>', '-units', 'PixelsPerInch', '-density', '96', out}, '')
+  if not ok then
+    io.stderr:write('konv: could not convert image ' .. src .. '\n')
+    return nil
+  end
+  el.src = out
+  return el
+end
+EOF
+
+# Tables: bold header cells. The frame itself is added after pandoc, see
+# box_tables below, because pandoc's ms writer has no option for it.
+TABLE_FILTER="$TMP_DIR/tables.lua"
+cat > "$TABLE_FILTER" <<'EOF'
+function Table(tbl)
+  for _, row in ipairs(tbl.head.rows) do
+    for _, cell in ipairs(row.cells) do
+      cell.contents = cell.contents:walk({
+        Plain = function(b) return pandoc.Plain({pandoc.Strong(b.content)}) end,
+        Para = function(b) return pandoc.Para({pandoc.Strong(b.content)}) end,
+      })
+    end
+  end
+  return tbl
+end
+EOF
+
+# Frame every table in pandoc's ms output: "allbox" draws a box around the
+# table and lines between all cells; the rule under the header row ("_",
+# the first one in each table) becomes a double rule ("=").
+box_tables() {
+    awk '
+        /^\.TS/  { in_tbl = 1; opts = 1; header_rule = 1; print; next }
+        /^\.TE/  { in_tbl = 0; print; next }
+        in_tbl && opts { opts = 0; print "allbox " $0; next }
+        in_tbl && header_rule && $0 == "_" { header_rule = 0; print "="; next }
+        { print }
+    '
+}
+
+# --- compile ----------------------------------------------------------------
+# -k: run preconv so UTF-8 input (umlauts etc.) works
+# -P-e: embed fonts so the PDF looks the same in every viewer
 case "$EXTENSION" in
     md|markdown)
-        # Markdown -> PDF mit Pandoc
-        if command -v pandoc >/dev/null 2>&1; then
-            pandoc "$FILE_PATH" -t ms -o "$PDF_PATH"
-            COMPILE_SUCCESS=$?
-        else
-            echo "Error: Pandoc not found" >&2
-            exit 1
-        fi
+        require pandoc
+        require magick "for images; install ImageMagick"
+        # pandoc writes a standalone ms document; groff then runs with the
+        # same options pandoc's own groff engine uses (-e eqn, -t tbl).
+        KONV_SRC_DIR=$(cd "$(dirname "$FILE_PATH")" && pwd) \
+        KONV_TMP_DIR=$TMP_DIR \
+        pandoc "$FILE_PATH" \
+            -s -t ms \
+            --lua-filter="$LINK_FILTER" \
+            --lua-filter="$IMAGE_FILTER" \
+            --lua-filter="$TABLE_FILTER" \
+            -V pointsize="$POINT_SIZE" \
+            -V lineheight="$LINE_HEIGHT" \
+            -o "$TMP_DIR/doc.ms" &&
+        box_tables < "$TMP_DIR/doc.ms" > "$TMP_DIR/boxed.ms" &&
+        groff -ms -Tpdf -e -t -k -KUTF-8 -P-e "$TMP_DIR/boxed.ms" > "$TMP_PDF"
         ;;
-    
     ms|me|mm|mom)
-        # Groff -> PDF
-        if command -v groff >/dev/null 2>&1; then
-            groff -k -ms "$FILE_PATH" -T pdf > "$PDF_PATH"
-            COMPILE_SUCCESS=$?
-        else
-            echo "Error: Groff not found" >&2
-            exit 1
-        fi
+        groff -k -m"$EXTENSION" -T pdf -P-e "$FILE_PATH" > "$TMP_PDF"
         ;;
-    
     *)
         echo "Error: Unsupported file extension: .$EXTENSION" >&2
         echo "Supported: .md, .markdown, .ms, .me, .mm, .mom" >&2
         exit 1
         ;;
 esac
+COMPILE_STATUS=$?
+
+if [ $COMPILE_STATUS -ne 0 ] || [ ! -s "$TMP_PDF" ]; then
+    echo "Error: Compilation failed for $FILE_PATH" >&2
+    exit 1
+fi
+
+mv "$TMP_PDF" "$PDF_PATH"
+echo "Compiled: $PDF_PATH"

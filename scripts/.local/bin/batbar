@@ -1,0 +1,56 @@
+#!/bin/sh
+# batbar - battery status for waybar's custom/battery module (return-type json)
+# Prints one JSON line: the capacity picks the icon from "format-icons",
+# the tooltip shows capacity and power profile, e.g. "23%, Performance".
+#
+# Replaces waybar's built-in battery module, which cannot show the profile,
+# including its notifications: low (<= 30 %) and very low (<= 15 %) while
+# discharging, full (100 %) while charging. Each one fires once per crossing.
+#
+# Refreshed every "interval" seconds and on signal 9, which powerprofile
+# sends after a profile change (pkill -RTMIN+9 -x waybar).
+
+set -u
+
+BAT=/sys/class/power_supply/BAT0
+WARNING=30
+CRITICAL=15
+STATE=${XDG_RUNTIME_DIR:-/tmp}/batbar.state
+
+cap=$(cat "$BAT/capacity" 2>/dev/null) || cap=0
+status=$(cat "$BAT/status" 2>/dev/null) || status=Unknown
+
+profile=$(busctl get-property net.hadess.PowerProfiles /net/hadess/PowerProfiles \
+	net.hadess.PowerProfiles ActiveProfile 2>/dev/null | awk '{ gsub(/"/, "", $2); print $2 }')
+case $profile in
+power-saver) name='Power saver' ;;
+balanced) name='Balanced' ;;
+performance) name='Performance' ;;
+*) name='unknown profile' profile=unknown ;;
+esac
+
+# Level for CSS and notifications
+level=normal
+if [ "$status" = Discharging ]; then
+	if [ "$cap" -le "$CRITICAL" ]; then
+		level=critical
+	elif [ "$cap" -le "$WARNING" ]; then
+		level=warning
+	fi
+elif [ "$cap" -ge 100 ] && [ "$status" = Charging ]; then
+	level=full
+fi
+
+# Notify only when the level changes, not on every refresh
+last=$(cat "$STATE" 2>/dev/null) || last=
+if [ "$level" != "$last" ]; then
+	case $level in
+	warning) [ "$last" != critical ] && notify-send -u normal 'Low Battery' ;;
+	critical) notify-send -u critical 'Very Low Battery' ;;
+	full) notify-send -u normal 'Battery Full!' ;;
+	esac
+	printf '%s\n' "$level" > "$STATE"
+fi
+
+printf '{"text": "%s", "tooltip": "%s%%, %s", "percentage": %d, "class": ["%s", "%s"]}\n' \
+	"$cap" "$cap" "$name" "$cap" "$level" "$profile"

@@ -1,0 +1,22 @@
+#!/bin/sh
+
+music_dir="$HOME/Musik"
+
+wallpaper_dir="$HOME/Bilder"
+
+screenshot_dir="$HOME/Bilder/Bildschirmfotos"
+
+pick() {
+    choice=$(ls -1 "$1" | rofi -dmenu -i -p "$2") || exit 1
+    [ -n "$choice" ] || exit 1
+    printf '%s/%s\n' "$1" "$choice"
+}
+
+while getopts mw opt; do
+    case $opt in
+        m) pick "$music_dir" musik ;;
+        w) pick "$wallpaper_dir" wallpaper ;;
+        s) pick "$screenshot_dir" screenshots ;;
+        *) exit 2 ;;
+    esac
+done

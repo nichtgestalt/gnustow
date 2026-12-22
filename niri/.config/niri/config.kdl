@@ -1,0 +1,4 @@
+include "autostart.kdl"
+include "basicsettings.kdl"
+include "keybinds.kdl"
+include "rise.kdl"

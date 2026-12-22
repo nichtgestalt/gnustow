@@ -2,7 +2,12 @@ configuration {
    hover-select:  true;
    me-select-entry:  "";
    me-accept-entry:  "MousePrimary";
-	display-drun: "Run:";
+	display-drun: "";
 	//show-icons: true;
+
+	// regex, case-insensitive search, drawn above fullscreen windows
+	matching:        "regex";
+	case-sensitive:  false;
+	wayland-layer:   "overlay";
 }
-@theme "~/.config/rofi/theme01.rasi"
+@theme "~/.config/rofi/wofi-breeze.rasi"

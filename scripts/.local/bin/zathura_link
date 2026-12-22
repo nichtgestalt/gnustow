@@ -1,0 +1,43 @@
+#!/bin/sh
+# zathura_link: copy a Markdown link to the current PDF page to the clipboard.
+# The link can be followed with saphir (vis), which opens it with zathura -P <page>.
+#
+# Usage (from zathura): :exec zathura_link $FILE $PAGE
+# Result:  [skript S. 12](/home/user/Dokumente/pdf/skript.pdf#page=12)
+#
+# The path is absolute, so the link works from any Markdown file.
+
+file=$1
+page=$2
+
+if [ -z "$file" ] || [ -z "$page" ]; then
+	echo "usage: zathura_link <file> <page>" >&2
+	exit 1
+fi
+
+# Link text: file name without extension plus page number
+name=$(basename -- "$file")
+name=${name%.*}
+text="$name S. $page"
+
+# Absolute path of the document (directory resolved with cd + pwd -P)
+dir=$(cd -- "$(dirname -- "$file")" 2>/dev/null && pwd -P) || {
+	notify-send "zathura_link" "Could not resolve the path of $file"
+	exit 1
+}
+path="${dir%/}/$(basename -- "$file")"
+
+# Paths with blanks need <...> so saphir reads the whole target
+case $path in
+	*[[:space:]]*) target="<$path#page=$page>" ;;
+	*) target="$path#page=$page" ;;
+esac
+
+link="[$text]($target)"
+
+printf '%s' "$link" | wl-copy || {
+	notify-send "zathura_link" "wl-copy failed"
+	exit 1
+}
+
+notify-send "zathura_link" "Copied: $link"

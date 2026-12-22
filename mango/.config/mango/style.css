@@ -1,0 +1,106 @@
+/* Grundlegende Bar - colors: Campbell */
+* {
+	all: unset;
+	transition: none;
+	animation: none;
+	border: none;
+	border-radius: 0;
+	/* finding out name of font: fc-list */
+	font-family: Adwaita Sans;
+	font-size: 12px;
+	font-weight: bold;
+	min-height: 0;
+}
+
+/* Background */
+window#waybar {
+	background-color: #0c0c0c;
+	color: #ffffff;
+}
+
+/* Outer spacing */
+.modules-left {
+	padding-left: 7px;
+}
+.modules-right {
+	padding-right: 7px;
+}
+
+/* Tags general */
+#workspaces {
+	margin: 0px 0px 0px 0px;
+}
+
+/* Einzelne Tags
+	Man kann sicher auch noch weitere Dinge konfigurieren, siehe "ext/workspaces" */
+#workspaces button {
+	padding: 0px 7px;
+	margin: 2px 2px;
+	background: transparent;
+	color: #767676;
+}
+
+/* aktive Tag */
+#workspaces button.active {
+	color: #0c0c0c;
+	background-color: #767676;
+}
+
+/* Tags with windows, but not focused
+	(mango marks empty tags as "hidden") */
+#workspaces button:not(.hidden):not(.active) {
+	color: #ffffff;
+}
+
+#custom-mango_layout,
+#custom-mpv,
+#clock,
+#custom-battery,
+#custom-power,
+#custom-nightlight,
+#pulseaudio {
+	margin: 0px 10px;
+}
+
+#custom-mpv.paused {
+	color: #767676;
+}
+
+#custom-battery {
+}
+
+#pulseaudio {
+}
+
+/* ##### Menus (all popup menus of waybar) ##### */
+
+/* Menu box */
+menu {
+	background-color: #0c0c0c;
+	color: #ffffff;
+	padding: 4px 0px;
+	border: 1px solid #767676;
+}
+
+/* Single entry */
+menuitem {
+	padding: 4px 12px;
+}
+
+/* Entry under the mouse */
+menuitem:hover {
+	background-color: #767676;
+	color: #0c0c0c;
+}
+
+/* Greyed out entry */
+menuitem:disabled {
+	color: #767676;
+}
+
+/* Line between entries */
+menu separator {
+	min-height: 1px;
+	margin: 4px 0px;
+	background-color: #767676;
+}

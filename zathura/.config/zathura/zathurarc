@@ -1,9 +1,9 @@
-#          _   _                     
-# ______ _| |_| |__  _   _ _ __ __ _ 
-#|_  / _` | __| '_ \| | | | '__/ _` |
-# / / (_| | |_| | | | |_| | | | (_| |
-#/___\__,_|\__|_| |_|\__,_|_|  \__,_|
-#              ~by nichtgestalt
+#           _   _                     
+#  ______ _| |_| |__  _   _ _ __ __ _ 
+# |_  / _` | __| '_ \| | | | '__/ _` |
+#  / / (_| | |_| | | | |_| | | | (_| |
+# /___\__,_|\__|_| |_|\__,_|_|  \__,_|
+#                           ~by nichtgestalt
 
 # import /path/to/file
 
@@ -12,9 +12,9 @@ set adjust-open "best-fit"
 set font "hack 10"
 set selection-clipboard clipboard
 
-set recolor false
-set recolor-lightcolor		"#d8dee9"
-set recolor-darkcolor		"#2e3440"
+set recolor true
+set recolor-lightcolor		"#232627"
+set recolor-darkcolor		"#eff0f1"
 
 set statusbar-fg		"#eff0f1"	
 set statusbar-bg		"#232627"
@@ -25,8 +25,9 @@ set inputbar-bg			"#31363b"
 set notification-fg		"#232627"
 set notification-bg		"#7f8c8d"
 
-set highlight-color		"#3daee9"
-set highlight-active-color	"#31363b"
+set highlight-color		"#34363b"
+set highlight-fg		"#fcfcfc"
+set highlight-active-color	"#b65619"
 
 set notification-error-fg	"#ffffff"
 set notification-error-bg	"#c0392b"
@@ -38,7 +39,13 @@ set completion-highlight-bg 	"#1b668f"
 set completion-bg 		"#232627"
 set completion-fg 		"#fcfcfc"
 
-set default-bg "#232627"
+set default-bg "#121313"
 set default-fg	"#ffffff"
 
 map i recolor
+
+# copy a Markdown link to the current page (for saphir in vis)
+map <C-y> feedkeys ":exec /home/ghost/.local/bin/zathura_link $FILE $PAGE<Return>"
+
+# delete pages (rofi prompt + confirm, backup in ~/.cache/pdfdel)
+map X feedkeys ":exec /home/ghost/.local/bin/pdfdel $FILE $PAGE<Return>"

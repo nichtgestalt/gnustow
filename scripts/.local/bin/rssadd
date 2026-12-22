@@ -1,0 +1,290 @@
+#!/bin/sh
+# rssadd - find the RSS/Atom feed of a web page and add it to newsboat
+#
+# Usage:
+#   rssadd [-n] [-t TAG] [URL]
+#
+#   URL       page, channel, subreddit, ... (default: the clipboard)
+#   -n        dry run: only print the feed, do not change the urls file
+#   -t TAG    newsboat tag (default: youtube, reddit, instagram or web)
+#
+# What it understands:
+#   YouTube    channel (/@name, /channel/UC..., /c/, /user/), video, short,
+#              playlist (?list=)      -> youtube.com/feeds/videos.xml?...
+#   Reddit     /r/NAME, /user/NAME, a post   -> .../.rss  (no request needed)
+#   Instagram  only through your own RSS-Bridge: set RSSBRIDGE_URL, e.g.
+#              RSSBRIDGE_URL=https://bridge.example.lan
+#              (public bridges would learn whom you follow)
+#   any page   <link rel="alternate" type="application/rss+xml" ...>,
+#              then common paths (/feed, /rss, /index.xml, ...)
+#   a feed     is added as it is
+#
+# The line is appended as:   URL "TAG" "~Title"
+# The feed URL is also copied to the clipboard. Duplicates are not added.
+# newsboat reads the urls file at start: restart it to see the new feed.
+#
+# Needs: curl.  Optional: wl-copy/wl-paste or xclip, notify-send, yt-dlp.
+
+set -eu
+
+name=rssadd
+urls_file=${NEWSBOAT_URLS:-"${XDG_CONFIG_HOME:-$HOME/.config}/newsboat/urls"}
+# A common browser user agent: Reddit and others refuse curl's own,
+# and it says nothing about this machine
+agent='Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0'
+
+dry_run=0
+tag=''
+
+die() {
+    printf '%s: %s\n' "$name" "$1" >&2
+    # Without a terminal (started by a key binding) the error would be lost
+    [ -t 2 ] || notify-send -u critical "$name" "$1" 2>/dev/null || true
+    exit 1
+}
+
+info() {
+    printf '%s\n' "$1"
+    [ -t 1 ] || notify-send "$name" "$1" 2>/dev/null || true
+}
+
+usage() {
+    sed -n '4,9s/^# \{0,1\}//p' "$0" >&2
+    exit 2
+}
+
+# ##### helpers #####
+
+fetch() {
+    curl -sSL --max-time 15 --max-filesize 5000000 \
+        -A "$agent" -H 'Accept-Language: en' \
+        -b 'SOCS=CAI; CONSENT=YES+' "$1"
+}
+
+clipboard_get() {
+    if command -v wl-paste >/dev/null 2>&1 && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+        wl-paste --no-newline
+    elif command -v xclip >/dev/null 2>&1; then
+        xclip -o -selection clipboard
+    fi
+}
+
+clipboard_set() {
+    if command -v wl-copy >/dev/null 2>&1 && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+        printf '%s' "$1" | wl-copy
+    elif command -v xclip >/dev/null 2>&1; then
+        printf '%s' "$1" | xclip -selection clipboard
+    fi
+}
+
+# Does stdin look like RSS or Atom?
+is_feed() {
+    head -c 2000 | grep -q -i -E '<rss|<feed|<rdf:RDF'
+}
+
+# First <title> of a feed on stdin (the feed's own name),
+# entities decoded, quotes removed
+first_title() {
+    # CDATA first: its "<![" would stop the [^<]* below
+    tr '\n' ' ' | sed 's/<!\[CDATA\[//g; s/\]\]>//g' |
+    grep -o '<title[^>]*>[^<]*</title>' | head -n 1 |
+    sed -e 's/<title[^>]*>//; s/<\/title>//' \
+        -e 's/&amp;/\&/g; s/&lt;/</g; s/&gt;/>/g; s/&#39;/'"'"'/g' \
+        -e 's/&quot;//g; s/"//g' \
+        -e 's/^ *//; s/ *$//'
+}
+
+# Make $2 (href) absolute against page $1
+absolute_url() {
+    base=$1 href=$2
+    origin=$(printf '%s' "$base" | sed -E 's#^(https?://[^/]+).*#\1#')
+    scheme=${base%%:*}
+    case $href in
+        http://* | https://*) printf '%s\n' "$href" ;;
+        //*) printf '%s:%s\n' "$scheme" "$href" ;;
+        /*) printf '%s%s\n' "$origin" "$href" ;;
+        *) printf '%s/%s\n' "${base%/*}" "$href" ;;
+    esac
+}
+
+# ##### YouTube #####
+
+youtube_feed() {
+    url=$1
+    base='https://www.youtube.com/feeds/videos.xml'
+
+    # Playlist (also a video inside a playlist: the playlist wins)
+    list=$(printf '%s' "$url" | sed -n 's/.*[?&]list=\([A-Za-z0-9_-]*\).*/\1/p')
+    if [ -n "$list" ]; then
+        printf '%s?playlist_id=%s\n' "$base" "$list"
+        return
+    fi
+
+    # Channel ID already in the URL
+    id=$(printf '%s' "$url" | sed -n 's#.*/channel/\(UC[A-Za-z0-9_-]\{22\}\).*#\1#p')
+
+    if [ -z "$id" ]; then
+        page=$(fetch "$url") || die "could not load $url"
+        case $url in
+            *watch\?* | *youtu.be/* | */shorts/* | */live/*)
+                # Video: the uploader's ID is in videoDetails
+                id=$(printf '%s' "$page" |
+                    grep -o '"videoDetails":{[^}]*"channelId":"UC[A-Za-z0-9_-]\{22\}"' |
+                    grep -o 'UC[A-Za-z0-9_-]\{22\}' | head -n 1) || true
+                ;;
+            *)
+                # Channel page: its own ID is "externalId" and the canonical link
+                id=$(printf '%s' "$page" |
+                    grep -o '"externalId":"UC[A-Za-z0-9_-]\{22\}"' |
+                    grep -o 'UC[A-Za-z0-9_-]\{22\}' | head -n 1) || true
+                [ -n "$id" ] || id=$(printf '%s' "$page" |
+                    grep -o 'rel="canonical" href="https://www.youtube.com/channel/UC[A-Za-z0-9_-]\{22\}' |
+                    grep -o 'UC[A-Za-z0-9_-]\{22\}' | head -n 1) || true
+                ;;
+        esac
+    fi
+
+    # Fallback: yt-dlp knows YouTube's page layout better than grep
+    if [ -z "$id" ] && command -v yt-dlp >/dev/null 2>&1; then
+        id=$(yt-dlp --skip-download --playlist-items 1 --print channel_id \
+            -- "$url" 2>/dev/null | head -n 1) || true
+    fi
+
+    [ -n "$id" ] || die "no YouTube channel ID found in $url"
+    printf '%s?channel_id=%s\n' "$base" "$id"
+}
+
+# ##### Reddit #####
+
+reddit_feed() {
+    # www/old/new.reddit.com -> www.reddit.com, cut query and trailing slash
+    path=$(printf '%s' "$1" |
+        sed -E 's#^https?://[a-z]*\.?reddit\.com##; s#[?#].*##; s#/+$##')
+    case $path in
+        /r/* | /user/* | /u/*) ;;
+        '') die "please give a subreddit, user or post, not the front page" ;;
+        *) die "unknown Reddit address: $1" ;;
+    esac
+    path=$(printf '%s' "$path" | sed 's#^/u/#/user/#')
+    printf 'https://www.reddit.com%s/.rss\n' "$path"
+}
+
+# ##### Instagram #####
+
+instagram_feed() {
+    user=$(printf '%s' "$1" |
+        sed -E 's#^https?://(www\.)?instagram\.com/##; s#[/?].*##')
+    [ -n "$user" ] || die "no Instagram user in $1"
+    [ -n "${RSSBRIDGE_URL:-}" ] ||
+        die "Instagram has no feeds. Set RSSBRIDGE_URL to your own RSS-Bridge (see rssadd header)."
+    printf '%s/?action=display&bridge=InstagramBridge&context=Username&u=%s&format=Atom\n' \
+        "${RSSBRIDGE_URL%/}" "$user"
+}
+
+# ##### any web page #####
+
+web_feed() {
+    url=$1
+    page=$(fetch "$url") || die "could not load $url"
+
+    # Already a feed?
+    if printf '%s' "$page" | is_feed; then
+        printf '%s\n' "$url"
+        return
+    fi
+
+    # <link rel="alternate" type="application/rss+xml" href="...">
+    href=$(printf '%s' "$page" | tr '\n' ' ' |
+        grep -o -i '<link[^>]*>' |
+        grep -i 'rel="\{0,1\}alternate' |
+        grep -i -E 'application/(rss|atom)\+xml' |
+        grep -o -i 'href="[^"]*"' | head -n 1 |
+        sed 's/^href="//I; s/"$//; s/&amp;/\&/g') || true
+    if [ -n "$href" ]; then
+        absolute_url "$url" "$href"
+        return
+    fi
+
+    # Common places
+    origin=$(printf '%s' "$url" | sed -E 's#^(https?://[^/]+).*#\1#')
+    for p in /feed /rss /feed.xml /rss.xml /atom.xml /index.xml /feed/atom; do
+        if fetch "$origin$p" 2>/dev/null | is_feed; then
+            printf '%s%s\n' "$origin" "$p"
+            return
+        fi
+    done
+
+    die "no feed found on $url"
+}
+
+# ##### main #####
+
+while getopts 'nt:h' opt; do
+    case $opt in
+        n) dry_run=1 ;;
+        t) tag=$OPTARG ;;
+        *) usage ;;
+    esac
+done
+shift $((OPTIND - 1))
+[ $# -le 1 ] || usage
+
+url=${1:-$(clipboard_get)}
+# Trim whitespace, add a scheme if it is missing
+url=$(printf '%s' "$url" | tr -d '[:space:]')
+[ -n "$url" ] || die "no URL given and the clipboard is empty"
+case $url in
+    http://* | https://*) ;;
+    *) url="https://$url" ;;
+esac
+
+host=$(printf '%s' "$url" | sed -E 's#^https?://([^/:?]+).*#\1#')
+case $host in
+    youtube.com | *.youtube.com | youtu.be)
+        kind=youtube; feed=$(youtube_feed "$url") ;;
+    reddit.com | *.reddit.com)
+        kind=reddit; feed=$(reddit_feed "$url") ;;
+    instagram.com | *.instagram.com)
+        kind=instagram; feed=$(instagram_feed "$url") ;;
+    *)
+        kind=web; feed=$(web_feed "$url") ;;
+esac
+[ -n "$tag" ] || tag=$kind
+
+# Load the feed once: proves it works and gives the title
+# (only a real feed counts: Reddit answers with an error page when it
+# rate-limits, and its title would be "Not Found")
+body=$(fetch "$feed" 2>/dev/null) || true
+title=''
+if printf '%s' "$body" | is_feed; then
+    title=$(printf '%s' "$body" | first_title)
+else
+    printf '%s: warning: the feed did not answer (yet), added anyway\n' "$name" >&2
+fi
+case $kind in
+    youtube) [ -z "$title" ] || title="$title (YouTube)" ;;
+    # Reddit titles are long ("newest submissions : openbsd"): use r/NAME, u/NAME
+    reddit) title=$(printf '%s' "$feed" |
+        sed -E 's#.*reddit\.com/(.*)/\.rss#\1#; s#^user/#u/#') ;;
+esac
+
+line="$feed \"$tag\""
+[ -n "$title" ] && line="$line \"~$title\""
+
+if [ "$dry_run" -eq 1 ]; then
+    printf '%s\n' "$line"
+    exit 0
+fi
+
+clipboard_set "$feed"
+
+[ -f "$urls_file" ] || die "urls file not found: $urls_file"
+if cut -d' ' -f1 "$urls_file" | grep -qxF -- "$feed"; then
+    info "already in newsboat: ${title:-$feed}"
+    exit 0
+fi
+
+# The file may lack a final newline
+[ -z "$(tail -c 1 "$urls_file")" ] || printf '\n' >>"$urls_file"
+printf '%s\n' "$line" >>"$urls_file"
+info "added to newsboat: ${title:-$feed}"

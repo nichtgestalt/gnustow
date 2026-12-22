@@ -1,0 +1,46 @@
+/* Define Colors */
+@import url("/home/ghost/.config/wofi/colors/breeze.css");
+
+* {
+	all: unset;
+}
+
+#window {
+	font: Hack Nerd Font;
+	font-size: 19px;
+	background-color: @background;
+	color: @foreground ; /* foreground */
+	padding: 10px;
+}
+
+#outer-box {
+	padding: 3px;
+}
+
+#entry {
+	padding: 5px;
+	margin: 5px;
+	border-radius: 5;
+}
+
+#entry:selected {
+	background-color: @dim_blue;
+	border-radius: 2px;
+	font-weight: bold;
+}
+
+#text:selected {
+	color: @background;
+}
+
+#input {
+	background-color: @background;
+	color: @foreground;
+	padding: 15px;
+	border-bottom: 1px solid @dim_blue;
+	margin-bottom: 5px;
+}
+
+#input image.left {
+	margin-right: 12px;
+}

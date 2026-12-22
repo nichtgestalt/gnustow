@@ -1,0 +1,41 @@
+{
+	"layer": "top",
+	"position": "bottom",
+	"height": "30",
+	"spacing": 1,
+	"margin": 0,
+	"modules-left": [
+		"niri/workspaces",
+		"niri/window"
+	],
+	"modules-center": [
+		"clock"
+	],
+	"modules-right": [
+		"battery"
+	],
+
+	"niri/workspaces": {
+		"format": "{icon}"
+	},
+	"niri/window": {
+		"format": "{title}",
+		"rewrite": {
+			"(.*) - bash": "> [$1]"
+		}
+	},
+	"clock": {
+		"format": "{:%H:%M}"
+	},
+	"battery": {
+        "states": {
+            "good": 95,
+            "warning": 30,
+            "critical": 15
+        },
+        "format": "{icon} {capacity}%",
+        "format-charging": "󰂄 {capacity}%",
+        "format-plugged": "󰚥 {capacity}%",
+        "format-alt": "{icon} {time}"
+	}
+}

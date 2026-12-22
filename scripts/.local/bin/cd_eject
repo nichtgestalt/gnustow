@@ -1,0 +1,35 @@
+#!/bin/sh
+# Eject the disc in the optical drive (used by the waybar power menu).
+# Refuses while a program still reads the drive (e.g. ddrescue making an
+# image), so an imaging run is never cut off by accident.
+# Usage: cd_eject [DEVICE]   (default /dev/sr0)
+# Requires: eject, fuser (psmisc), notify-send
+
+dev=${1:-/dev/sr0}
+name=cd_eject
+
+msg() {
+	notify-send -a "$name" "Eject" "$1"
+	printf '%s: %s\n' "$name" "$1" >&2
+}
+
+if [ ! -b "$dev" ]; then
+	msg "No optical drive at $dev"
+	exit 1
+fi
+
+# fuser prints the PIDs of processes that have the device open
+pids=$(fuser "$dev" 2>/dev/null)
+if [ -n "$pids" ]; then
+	users=$(ps -o comm= -p "$(echo $pids | tr ' ' ',')" | sort -u | tr '\n' ' ')
+	msg "Drive is busy ($users). Not ejected."
+	exit 1
+fi
+
+# eject unmounts the disc first if it is mounted
+if eject "$dev" 2>/dev/null; then
+	msg "Disc ejected"
+else
+	msg "Could not eject $dev (still mounted elsewhere?)"
+	exit 1
+fi

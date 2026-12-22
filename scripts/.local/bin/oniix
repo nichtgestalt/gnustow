@@ -1,0 +1,7 @@
+#!/bin/sh
+
+dir="$HOME/Dokumente/onyx"
+cd "$dir" || exit 1
+
+sel=$(printf '%s\n' *.md | vis-menu -i ) || exit 0
+[ -n "$sel" ] && exec vis "$sel"

@@ -1,0 +1,34 @@
+#!/bin/sh
+# Put all monitors into standby (DPMS off) while the computer keeps running.
+# Any key press or mouse movement turns them back on.
+# Requires: swayidle, wlopm (compositor needs wlr-output-power-management)
+
+for dep in swayidle wlopm; do
+	if ! command -v "$dep" >/dev/null 2>&1; then
+		notify-send -u critical "screen_off" "Missing dependency: $dep"
+		echo "screen_off: missing dependency: $dep" >&2
+		exit 1
+	fi
+done
+
+pidfile="${XDG_RUNTIME_DIR:-/tmp}/screen_off.pid"
+
+# Already active? Do nothing.
+if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
+	exit 0
+fi
+
+logfile="${XDG_RUNTIME_DIR:-/tmp}/screen_off.log"
+
+# Let the waybar menu close and the click settle before watching for input.
+sleep 1
+
+# Turn the screens off after 2 s without input. On the first input
+# afterwards: screens on, swayidle ends. Debug output goes to $logfile.
+swayidle -d \
+	timeout 2 "echo \"screens off \$(date +%T)\"; wlopm --off '*'" \
+	resume "echo \"input -> screens on \$(date +%T)\"; wlopm --on '*'; kill \$(cat '$pidfile')" \
+	>"$logfile" 2>&1 &
+echo $! > "$pidfile"
+wait
+rm -f "$pidfile"

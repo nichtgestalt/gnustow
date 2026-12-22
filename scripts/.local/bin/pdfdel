@@ -1,0 +1,82 @@
+#!/bin/sh
+# pdfdel: delete pages from a PDF in place, asking with rofi first.
+#
+# Usage: pdfdel FILE [PAGE]
+#   From zathura: map X feedkeys ":exec /home/ghost/.local/bin/pdfdel $FILE $PAGE<Return>"
+#
+# 1. rofi asks which pages to delete; PAGE (the current page) is offered,
+#    anything else can be typed: 3   3,7-9   10-z   (z = last page)
+# 2. confirm (rofi yes/no) asks once more
+# 3. A copy of the original goes to ~/.cache/pdfdel/ before the file is
+#    rewritten with qpdf; zathura reloads it on its own.
+
+err() {
+	notify-send -u critical "pdfdel" "$1"
+	printf 'pdfdel: %s\n' "$1" >&2
+	exit 1
+}
+
+file=$1
+page=$2
+
+[ -n "$file" ] || err "usage: pdfdel FILE [PAGE]"
+[ -f "$file" ] || err "No such file: $file"
+command -v qpdf >/dev/null 2>&1 || err "qpdf is not installed (sudo dnf install qpdf)"
+
+name=$(basename -- "$file")
+npages=$(qpdf --show-npages -- "$file" 2>/dev/null) || err "Cannot read $name"
+
+# Escape pango markup for rofi's message line
+mesg=$(printf '%s - %s pages - e.g. 3   3,7-9   10-z (z = last)' "$name" "$npages" |
+	sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
+
+pages=$(printf '%s\n' "$page" | awk 'NF' |
+	rofi -dmenu -p "Delete pages" -mesg "$mesg") || exit 0
+pages=$(printf '%s' "$pages" | tr -d '[:space:]')
+[ -n "$pages" ] || exit 0
+
+# Only numbers, z and ranges, separated by commas
+printf '%s\n' "$pages" | grep -Eq '^([0-9]+|z)(-([0-9]+|z))?(,([0-9]+|z)(-([0-9]+|z))?)*$' ||
+	err "Invalid page list: $pages"
+
+# Numbers beyond the end would make qpdf fail half-way through the prompt
+for n in $(printf '%s\n' "$pages" | tr ',-' '\n\n' | grep -v '^z$'); do
+	[ "$n" -ge 1 ] && [ "$n" -le "$npages" ] ||
+		err "Page $n does not exist ($name has $npages pages)"
+done
+
+# "page 3", but "pages 2-7" / "pages 3,5"
+case $pages in
+	*[,-]*) word=pages ;;
+	*) word=page ;;
+esac
+confirm "Deleting $word $pages... Are you sure?" true || exit 0
+
+# "3,7-9" -> "1-z,x3,x7-9": keep everything except the listed pages
+range="1-z,$(printf '%s' "$pages" | sed 's/^/x/; s/,/,x/g')"
+
+backup_dir="${XDG_CACHE_HOME:-$HOME/.cache}/pdfdel"
+mkdir -p "$backup_dir" || err "Cannot create $backup_dir"
+backup="$backup_dir/$(date +%Y%m%d-%H%M%S)_$name"
+cp -p -- "$file" "$backup" || err "Backup failed, nothing changed"
+
+# Write to a temporary file next to the original, then swap: the PDF is
+# never left half-written
+tmp=$(mktemp "$(dirname -- "$file")/.pdfdel.XXXXXX") || err "Cannot create temporary file"
+if ! out=$(qpdf "$file" --pages . "$range" -- "$tmp" 2>&1); then
+	rm -f -- "$tmp"
+	err "qpdf failed: $out"
+fi
+
+left=$(qpdf --show-npages -- "$tmp" 2>/dev/null)
+if [ -z "$left" ] || [ "$left" -eq 0 ]; then
+	rm -f -- "$tmp"
+	err "That would delete every page - nothing changed"
+fi
+
+# Keep the original permissions
+chmod --reference="$file" -- "$tmp" 2>/dev/null
+mv -- "$tmp" "$file" || { rm -f -- "$tmp"; err "Could not replace $name"; }
+
+notify-send "pdfdel" "Deleted page(s) $pages from $name ($npages -> $left pages)
+Backup: $backup"

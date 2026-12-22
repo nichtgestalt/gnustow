@@ -1,26 +1,26 @@
-#  _               _              
-# | |__   __ _ ___| |__  _ __ ___ 
+#  _               _
+# | |__   __ _ ___| |__  _ __ ___
 # | '_ \ / _` / __| '_ \| '__/ __|
-# | |_) | (_| \__ \ | | | | | (__ 
+# | |_) | (_| \__ \ | | | | | (__
 # |_.__/ \__,_|___/_| |_|_|  \___|
- 
-# set vars
-#source ~/.config/alias/var.sh
 
-# import files 
+# set vars
+#source ~/.conaefig/alias/var.sh
+
+# import files
 source ~/.config/alias/alias.sh
 source ~/.config/alias/icons.sh
 
 # add paths
-PATH=$PATH:~/.local/bin/
+PATH=~/.local/bin:$PATH
 PATH=$PATH:~/.cargo/bin/
 
-# gnu bash specific aliases
+# gnu specific aliases
 alias grep='grep --color=auto'
 alias ls='ls --group-directories-first --color=auto'
 
 # prompt
-PS1="\[\033[1;90m\][ \[\033[1;94m\]\w \[\033[1;90m\]] \[\e[m\]\\$\[\e[m\] "
+PS1="\[\033[1;90m\][\[\033[1;94m\] \W \[\033[1;90m\]]\[\e[m\] \\$\[\e[m\] "
 #PS1='\[\e[0;38;5;248m\][\[\e[0;36m\] \w \[\e[0;38;5;248m\]] \[\e[0;97m\]$\[\e[0m\] '
 #PS1='\[\e[34;1m\]\W\[\e[0m\] \$ '
 #PS1='[ \[\e[34m\]\w\[\e[0m\] ] \[\e[90m\]\$\[\e[0m\] '
@@ -58,7 +58,7 @@ ex ()
 # keybindings
 #bind '"\C-h": "htop\r"'
 #bind '"\C-n": "neofetch\r"'
-#bind '"\C-e": "$EDITOR\r"'
+bind '"\C-t": "tmux\r"'
 #bind '"\C-r": "clear\r colorscript -r\r"'
 #bind '"\C-p": "clear\r colorscript -e 33\r"'
 #bind '"\C-a": "tagesplanung\r"'

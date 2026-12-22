@@ -1,0 +1,25 @@
+timeout = 2000
+width = 850
+height = 20
+anchor = bottom
+margin = 10 10 120 10
+
+border_color = 63686d
+border_size = 2
+# smaller gaps than the default 4: with height = 20 wob needs
+# 2 * (border_offset + border_size + bar_padding) < height
+border_offset = 2
+bar_padding = 2
+
+background_color = 232627
+bar_color = fdbc4b
+
+## overflow
+# wrap, nowrap
+overflow_mode = wrap
+#overflow_bar_color = 
+#overflow_background_color =
+#overflow_border_color =
+
+# vertical, horizontal
+orientation = horizontal

@@ -1,0 +1,62 @@
+/* Grundlegende Bar - colors: Campbell */
+* {
+  transition: none;
+  animation: none;
+  border: none;
+  border-radius: 0;
+  /* finding out name of font: fc-list */
+  font-family: Adwaita Sans;
+  font-size: 12px;
+  font-weight: bold;
+  min-height: 0;
+}
+
+/* Bar-Hintergrund */
+window#waybar {
+  background-color: #0c0c0c;
+  color: #ffffff;
+}
+
+/* N I R I */
+
+#workspaces {
+	margin: 0;
+	padding: 0 12px;
+}
+
+#workspaces button {
+	margin: 2px 2px;
+	background: transparent;
+}
+
+/* buttons */
+#tags button {
+  padding: 0 4px;
+  margin: 2px 2px;
+  background: transparent;
+  color: #767676;
+}
+
+#tags button.active {
+	background: #767676;
+	color: #0c0c0c;
+}
+/* Aktiver Tag */
+#tags button.focused {
+  color: #0c0c0c;
+  background-color: #767676;
+}
+
+/* Belegte (aber nicht fokussierte) Tags */
+#tags button.occupied:not(.focused) {
+  color: #f2f2f2;
+}
+
+#mpris.paused {
+  color: #767676;
+}
+
+#custom-pw {
+	margin: 0px;
+	padding: 2 12px;
+}

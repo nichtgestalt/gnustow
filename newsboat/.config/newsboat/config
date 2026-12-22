@@ -3,6 +3,7 @@ auto-reload yes
 reload-time 30
 max-items 500
 reload-threads 11
+cleanup-on-quit yes
 
 #browser "firefox --no-remote -P default --class newsboat %u >/dev/null 2>&1 &"
 browser "~/.local/bin/newsboat_open %u"

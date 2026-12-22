@@ -1,7 +1,8 @@
 #!/bin/bash
 
-ondir="$HOME/onyx"
-
+#ondir="$HOME/Dokumente/onyx"
+ondir=$1
+EDITOR="vis"
 
 fzf_cmd="fzf -e -i \
 				--prompt='select file: ' \
@@ -22,7 +23,7 @@ fzf_cmd="fzf -e -i \
 				--bind 'alt-j:execute(~/.local/bin/on_new)+abort' \
 				--footer='M+j = new note' \
 				--color='footer:8' \
-				--preview 'bat --theme=Nord --color=always $ondir/{}'"
+				--preview 'bat --theme=base16 --color=always $ondir/{}'"
 
 search_notes() {
 	ls -p "$ondir" | eval "$fzf_cmd"

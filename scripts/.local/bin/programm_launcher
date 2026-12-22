@@ -1,0 +1,15 @@
+#!/bin/sh
+
+# rofi -show drun -m -1
+
+# bemenu - breeze
+#pkill bemenu || bemenu-run -i --hp 15 --fn "hack 11" -p " Start: " --tf "#fcfcfc" --ff "#eff0f1" --hb "#1b668f" --hf "#ffffff" --bdr "#31363b"
+
+# campbell
+#bemenu-run -i --hp 15 --fn "hack 11" -p " Start: " --tb "#0c0c0c" --tf "#cccccc" --nb "#0c0c0c" --ab "#0c0c0c" --ff "cccccc" --hb "#881798" --hf "#0c0c0c" --bdr "#31363b"
+
+# wofi
+#wofi --show drun
+
+# rofi (theme and options: ~/.config/rofi/config.rasi)
+pkill rofi || rofi -show drun

@@ -1,0 +1,125 @@
+{
+	"layer": "top",
+	"position": "top",
+	"height": 9,
+	"width": "100%",
+	"exclusive": true,
+	"reload_style_on_change": true,
+
+	"modules-left": ["ext/workspaces","custom/mango_layout","custom/mpv"],
+	"modules-center": ["clock"],
+	"modules-right": ["custom/battery","pulseaudio","custom/nightlight", "custom/power"],
+
+	// mango
+	"ext/workspaces": {
+		"num-workspaces": 5,
+		"ignore-hidden": false,
+		"show_empty": false,
+		"format": "{icon}",
+		"format-icons": {
+			"1": "1",
+			"2": "2",
+			"3": "3",
+			"4": "4",
+			"5": "5",
+			"6": "6",
+			"7": "7",
+			"8": "8",
+			"9": "9",
+		},
+		"on-click": "activate",
+		"sort-by-id": true
+	},
+
+	// mango layout
+	"custom/mango_layout": {
+		"exec": "~/.local/bin/mango_layout",
+		"return-type": "json",
+		"format": "{}",
+		"restart-interval": 0
+	},
+
+	// music player
+	// mpv: title, folder of the track as tooltip (~/.local/bin/mpv_status)
+	"custom/mpv": {
+		"exec": "~/.local/bin/mpv_status",
+		"return-type": "json",
+		"restart-interval": 5,
+		"on-click": "playerctl -p mpv play-pause",
+		"on-scroll-up": "~/.local/bin/vol_wob --mpris-up-1",
+		"on-scroll-down": "~/.local/bin/vol_wob --mpris-down-1"
+	},
+
+	// Clock
+	"clock": {
+		"format": "{:%d. %b %H:%M}",
+		"tooltip": false
+	},
+
+	// pipewire and 
+	"pulseaudio": {
+		"format": "{icon}",
+		"format-muted": "󰝟",
+		"format-icons": {
+			"headphone": "󰋋",
+			"hands-free": "󰋎",
+			"default": ["󰕿", "󰖀", "󰕾"]
+		},
+		"on-scroll-up": "~/.local/bin/vol_wob --up-1",
+		"on-scroll-down": "~/.local/bin/vol_wob --down-1",
+		"tooltip-format": "{volume}%"
+		
+	},
+	
+	// Battery
+	// built-in "battery" cannot show the power profile, see ~/.local/bin/batbar
+	"custom/battery": {
+		"exec": "~/.local/bin/batbar",
+		"return-type": "json",
+		"interval": 60,
+		"signal": 9,
+		"format": "{icon}",
+		"format-icons": ["", "", "", "", ""],
+		"max-length": 30,
+		"menu": "on-click",
+		"menu-file": "~/.config/mango/powerprofile_menu.xml",
+		"menu-actions": {
+			"power-saver": "~/.local/bin/powerprofile set power-saver",
+			"balanced":    "~/.local/bin/powerprofile set balanced",
+			"performance": "~/.local/bin/powerprofile set performance"
+		}
+	},
+
+	// Nightlight
+	"custom/nightlight": {
+		"exec": "sh ~/.local/bin/nightlight status",
+		"return-type": "json",
+		"interval": 60,
+		"signal": 8,
+		"format": "{icon}",
+		"format-icons": {
+			"day":    "󰖙",
+			"dusk":   "󰖚",
+			"night":  "󰖔",
+			"paused": "󰖙"
+                },
+                "on-click": "sh ~/.local/bin/nightlight toggle"
+	},
+
+	// Power menu
+	"custom/power" : {
+		"format": "⏻",
+		"tooltip": false,
+		"menu": "on-click",
+		"menu-file": "~/.config/mango/power_menu.xml",
+		"menu-actions": {
+			"lock":     "swaylock -f",
+			"suspend":  "swaylock -f && systemctl suspend",
+			"screenoff": "sh ~/.local/bin/screen_off",
+			"eject":    "sh ~/.local/bin/cd_eject",
+			"quit":     "sh ~/.local/bin/confirm 'Quit mango?' 'mmsg dispatch quit'",
+			"reboot":   "sh ~/.local/bin/confirm 'Reboot?' 'systemctl reboot'",
+			"poweroff": "sh ~/.local/bin/confirm 'Shut down?' 'systemctl poweroff'"
+		}
+	}
+}

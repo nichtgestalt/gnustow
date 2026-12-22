@@ -1,28 +1,59 @@
 #!/bin/sh
 
+# Change the volume and show it as a wob bar.
+#   vol_wob --up-5 | --up-1 | --down-5 | --down-1 | --mute       system volume (wpctl)
+#   vol_wob --mpris-up-5 | --mpris-up-1 | --mpris-down-5 | --mpris-down-1   mpv (playerctl)
+# wob reads the files below via "tail -F ... | wob" (see mango config.conf).
+
 WOBDIR=$HOME/.cache/wob
 PWSOCK=$WOBDIR/vol.wob
 MPSOCK=$WOBDIR/mpris.wob
+SINK=@DEFAULT_AUDIO_SINK@
+# Upper volume limit (1.0 = 100 %). Above 100 % wob shows the excess as an
+# overflow bar (see overflow_* in ~/.config/wob/wob.ini).
+MAX=${VOL_MAX:-1.5}
 
 [ -d "$WOBDIR" ] || mkdir -p "$WOBDIR"
+[ -f "$PWSOCK" ] || touch "$PWSOCK"
+[ -f "$MPSOCK" ] || touch "$MPSOCK"
 
-#wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && (wpctl get-volume @DEFAULT_AUDIO_SINK@ | grep -q MUTED && echo 0 > $WOBSOCK) || wpctl get-volume @DEFAULT_AUDIO_SINK@ > $WOBSOCK
+# Append a value to a wob file. Appending is required: "tail -F" only notices an
+# overwritten file when it gets shorter, so "70" -> "69" would never reach wob.
+# The file is emptied first once it grows beyond 64 KB (tail -F notices that).
+wob_write() {
+	[ "$(wc -c < "$1")" -gt 65536 ] && : > "$1"
+	echo "$2" >> "$1"
+}
+
+# Write the system volume in percent to the wob file (0 while muted)
+show_sink() {
+	wob_write "$PWSOCK" "$(wpctl get-volume "$SINK" | awk '{ if (/MUTED/) print 0; else printf "%d", $2 * 100 + 0.5 }')"
+}
+
+# Change the system volume by $1 ("5%+", "1%-" ...); unmute first,
+# never go above $MAX
+set_sink() {
+	wpctl set-mute "$SINK" 0
+	wpctl set-volume -l "$MAX" "$SINK" "$1" && show_sink
+}
+
+# Change the mpv volume by $1 ("0.05+" ...) and write it to the mpris wob file
+set_mpris() {
+	playerctl -p mpv volume "$1" &&
+		wob_write "$MPSOCK" "$(playerctl -p mpv volume | awk '{ printf "%d", $1 * 100 + 0.5 }')"
+}
 
 case $1 in
-	'--up-5')
-		wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+ && wpctl get-volume @DEFAULT_AUDIO_SINK@ | sed 's/[^0-9]//g' > $PWSOCK ;;
-	'--up-1')
-		wpctl set-volume @DEFAULT_AUDIO_SINK@ 1%+ && wpctl get-volume @DEFAULT_AUDIO_SINK@ | sed 's/[^0-9]//g' > $PWSOCK ;;
-	'--down-5')
-		wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && wpctl get-volume @DEFAULT_AUDIO_SINK@ | sed 's/[^0-9]//g' > $PWSOCK ;;
-	'--down-1')
-		wpctl set-volume @DEFAULT_AUDIO_SINK@ 1%- && wpctl get-volume @DEFAULT_AUDIO_SINK@ | sed 's/[^0-9]//g' > $PWSOCK ;;
-	'--mpris-up-1')
-		playerctl -p mpv volume 0.01+ && playerctl volume | awk '{ printf "%03d\n", int($1 * 100) }' > $MPSOCK ;;
-	'--mpris-up-5')
-		playerctl -p mpv volume 0.05+ && playerctl volume | awk '{ printf "%03d\n", int($1 * 100) }' > $MPSOCK ;;
-	'--mpris-down-1')
-		playerctl -p mpv volume 0.01- && playerctl volume | awk '{ printf "%03d\n", int($1 * 100) }' > $MPSOCK ;;
-	'--mpris-down-5')
-		playerctl -p mpv volume 0.05- && playerctl volume | awk '{ printf "%03d\n", int($1 * 100) }' > $MPSOCK ;;
+	'--up-5')         set_sink 5%+ ;;
+	'--up-1')         set_sink 1%+ ;;
+	'--down-5')       set_sink 5%- ;;
+	'--down-1')       set_sink 1%- ;;
+	'--mute')         wpctl set-mute "$SINK" toggle && show_sink ;;
+	'--mpris-up-1')   set_mpris 0.01+ ;;
+	'--mpris-up-5')   set_mpris 0.05+ ;;
+	'--mpris-down-1') set_mpris 0.01- ;;
+	'--mpris-down-5') set_mpris 0.05- ;;
+	*)
+		echo "usage: vol_wob --up-5|--up-1|--down-5|--down-1|--mute|--mpris-(up|down)-(1|5)" >&2
+		exit 2 ;;
 esac

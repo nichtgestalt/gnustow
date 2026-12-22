@@ -1,29 +1,323 @@
 #!/bin/sh
 
-# fancy welcoming screen :) 
-echo -e "\n\033[1;35m\
-┳┓       ┓     ┓\n\
-┃┃┏┓┓┏┏┏┓┃┏┓┏┓┏┫\n\
-┻┛┗┛┗┻┛┛┗┗┗┛┗┻┗┻  \
+# ytdl - download audio (opus, split by chapters) or video with yt-dlp
+# Usage: ytdl -m URL...   music: opus, one file per chapter, playlists numbered,
+#                         artist/album picked with rofi after the download
+#        ytdl -v URL...   video: vp9/av1 + opus in mkv
 
-\033[0m"
+# Fancy welcoming screen :)
+printf '\n\033[1;35m┳┓       ┓     ┓\n┃┃┏┓┓┏┏┏┓┃┏┓┏┓┏┫\n┻┛┗┛┗┻┛┛┗┗┗┛┗┻┗┻\n\033[0m\n'
 
-# get filename whith the help of the media title
-exampleName=$(yt-dlp -q --print filename -o "%(channel)s %(title)s" $2)
-#echo $exampleName
-#read -p 'Name der Datei: ' inputname
-newname=$(echo $exampleName | tr '[:upper:]' '[:lower:]' | sed 's/ /_/g')
+usage() {
+    printf 'Usage: %s -m|-v URL...\n' "${0##*/}" >&2
+    exit 1
+}
 
-case $1 in
-	'-m')
-		yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-thumbnail -o "$newname" -P $HOME/media/music/ $2 && 
-		echo -e "\n\033[1;35m*** Downloaded Succesfully ***\n" &&
-		notify-send "Download" "Abgeschlossen!"
-		;;
-	'-v')
-		echo "download as $newname.mp4 ..."
-		yt-dlp --embed-thumbnail -S res,ext:mp4:m4a --recode mp4 -o "$newname" -P $HOME/media/videos/ $2 &&
-		echo -e "\n\033[1;34m*** Downloaded Succesfully ***\n" &&
-		notify-send "Download" "Abgeschlossen!"
-		;;
+notify() {
+    notify-send "$@" 2>/dev/null || true
+}
+
+warn() {
+    printf '\033[1;33mWarning:\033[0m %s\n' "$1" >&2
+}
+
+# YouTube wants JavaScript challenges solved; without the solver scripts and
+# a JS runtime downloads fail now and then (HTTP 403, missing formats).
+# yt-dlp is told to use node in ~/.config/yt-dlp/config.
+check_js_solver() {
+    python3 -I -c 'import yt_dlp_ejs' 2>/dev/null ||
+        warn 'python3-yt_dlp_ejs is missing, downloads may fail (sudo dnf install python3-yt_dlp_ejs)'
+    command -v node >/dev/null 2>&1 ||
+        warn 'node is missing, YouTube challenges cannot be solved (sudo dnf install nodejs)'
+}
+
+[ "$#" -ge 2 ] || usage
+check_js_solver
+mode=$1
+shift
+
+case $mode in
+    -m) dest="$HOME/Musik" ;;
+    -v) dest="$HOME/Videos" ;;
+    *)  printf 'Unknown option: %s\n' "$mode" >&2; usage ;;
 esac
+
+mkdir -p "$dest" || exit 1
+
+# Download into a private staging folder next to the destination, so that
+# names can be fixed before anything shows up in $dest
+stage=$(mktemp -d "$dest/.ytdl.XXXXXX") || exit 1
+
+cleanup() {
+    rm -rf -- "$stage"
+}
+
+aborted() {
+    cleanup
+    printf '\n\033[1;31m*** Download aborted ***\033[0m\n' >&2
+    notify -u critical "Download" "Aborted"
+    exit 130
+}
+trap aborted INT TERM HUP
+
+# Uniform names (deepest entries first):
+#   lowercase, apostrophes dropped (it's -> its), every character other than
+#   letters (incl. umlauts), digits, '-' and '.' becomes '_', runs of '_'/'-'
+#   containing a '_' collapse to one '_', no '_' at the start or before a '.'
+fix_names() {
+    find "$1" -mindepth 1 -depth | while IFS= read -r path; do
+        dir=${path%/*}
+        old=${path##*/}
+        new=$(printf '%s\n' "$old" | LC_ALL=C.UTF-8 awk '{
+            s = tolower($0)
+            gsub(/['\''`´‘’]/, "", s)
+            gsub(/[^[:alnum:].-]/, "_", s)
+            gsub(/[-_]*_[-_]*/, "_", s)
+            gsub(/_+\./, ".", s)
+            sub(/^_+/, "", s)
+            sub(/_+$/, "", s)
+            print s
+        }')
+        # Nothing left of the name (e.g. "!!!.opus" -> ".opus")
+        case $new in
+            '' | .*) new="untitled$new" ;;
+        esac
+        [ "$old" = "$new" ] && continue
+        # Two names that end up the same: keep the second one unchanged
+        if [ -e "$dir/$new" ]; then
+            printf 'Name taken, not renamed: %s\n' "$path" >&2
+            continue
+        fi
+        mv -- "$path" "$dir/$new"
+    done
+}
+
+# Write Vorbis comments in place (KEY=value ...). Keys with an empty value
+# are skipped. mutagen is used instead of ffmpeg because ffmpeg cannot
+# remux an opus file with an embedded cover.
+settags() {
+    python3 -I - "$@" <<'EOF'
+import sys
+from mutagen.oggopus import OggOpus
+f = OggOpus(sys.argv[1])
+for arg in sys.argv[2:]:
+    key, _, value = arg.partition("=")
+    if value:
+        f[key] = value
+f.save()
+EOF
+}
+
+# rofi needs a graphical session; without one nothing is asked
+can_ask() {
+    [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] && command -v rofi >/dev/null 2>&1
+}
+
+# Pick from the suggestions on stdin or type something else; Esc gives ''
+ask() {
+    mesg=$(printf '%s' "$2" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
+    rofi -dmenu -i -p "$1" -mesg "$mesg" 2>/dev/null
+}
+
+# Tidy suggestions: drop bracketed parts and filler like "Full Album",
+# "- Topic", "VEVO", trim, remove empty lines and duplicates
+clean_suggestions() {
+    sed -E '
+        s/[[(][^])]*[])]//g
+        s/ - Topic$//
+        s/VEVO$//
+        s/^Album - //I
+        s/[[:space:]]*[-–—|:][[:space:]]*$//
+        s/[[:space:]]*(full album|full ep|official (music )?(video|audio)|lyrics?( video)?)$//I
+        s/[[:space:]]+/ /g
+        s/^ //; s/ $//
+    ' | awk 'NF && !seen[$0]++'
+}
+
+# "Artist - Album" (also –, —, |) in the video title
+TITLE_SPLIT='(.title // "") | capture("^(?<a>.+?)\\s+[-–—|]\\s+(?<b>.+)$")'
+
+artist_suggestions() {
+    jq -r "
+        (.artists // [] | join(\", \")),
+        (.artist // empty),
+        (.creator // empty),
+        ($TITLE_SPLIT | .a),
+        (.channel // empty),
+        (.uploader // empty)
+    " "$1" | clean_suggestions
+}
+
+# $2: 1 if the whole playlist is one album
+album_suggestions() {
+    {
+        jq -r --argjson pl "$2" "
+            (.album // empty),
+            (if \$pl == 1 then .playlist_title // empty else empty end),
+            ($TITLE_SPLIT | .b),
+            (.title // empty)
+        " "$1" | clean_suggestions
+        jq -r '.title // empty' "$1"
+    } | awk 'NF && !seen[$0]++'
+}
+
+# Tag the downloaded audio from the info.json that yt-dlp writes into each
+# video's folder. Artist and album are asked with rofi, once per playlist
+# (videos without chapters) or per video (with chapters: one album). Esc
+# keeps yt-dlp's tags (artist = channel). Chapter files also get their own
+# title and track number, playlist entries their position as track number.
+tag_audio() {
+    meta=$(mktemp -d) || return 1
+    if can_ask; then
+        notify "Download" "Choose artist and album"
+    fi
+    find "$1" -type f -name chapters.info.json | sort | while IFS= read -r info; do
+        dir=${info%/*}
+        total=$(jq -r '.chapters // [] | length' "$info")
+        title=$(jq -r '.title // empty' "$info")
+        plid=$(jq -r '.playlist_id // empty' "$info")
+        if [ "$total" -eq 0 ] && [ -n "$plid" ]; then
+            key="pl_$plid"
+            mesg=$(jq -r '.playlist_title // .title // empty' "$info")
+            whole_pl=1
+        else
+            key="v_$(jq -r '.id' "$info")"
+            mesg=$title
+            whole_pl=0
+        fi
+
+        if [ ! -e "$meta/$key" ]; then
+            artist= album=
+            if can_ask; then
+                artist=$(artist_suggestions "$info" | ask Artist "$mesg")
+                album=$(album_suggestions "$info" "$whole_pl" | ask Album "$mesg")
+            fi
+            printf '%s\n%s\n' "$artist" "$album" >"$meta/$key"
+        fi
+        { IFS= read -r artist; IFS= read -r album; } <"$meta/$key"
+
+        if [ "$total" -gt 0 ]; then
+            # Without an answer the video title stays the album
+            [ -n "$album" ] || album=$title
+            num=0
+            jq -r '.chapters[].title' "$info" | while IFS= read -r chapter; do
+                num=$((num + 1))
+                for file in "$dir/$(printf '%02d' "$num")_"*.opus; do
+                    [ -f "$file" ] || continue
+                    settags "$file" \
+                        "TITLE=$chapter" \
+                        "TRACKNUMBER=$num" \
+                        "TRACKTOTAL=$total" \
+                        "ALBUM=$album" \
+                        "ARTIST=$artist" \
+                        "ALBUMARTIST=$artist" ||
+                        printf 'Could not tag: %s\n' "$file" >&2
+                done
+            done
+        else
+            file="$dir.opus"
+            if [ -f "$file" ]; then
+                settags "$file" \
+                    "ARTIST=$artist" \
+                    "ALBUM=$album" \
+                    "ALBUMARTIST=${album:+$artist}" \
+                    "TRACKNUMBER=$(jq -r '.playlist_index // empty' "$info")" \
+                    "TRACKTOTAL=$(jq -r 'if .playlist_id then .n_entries // .playlist_count // empty else empty end' "$info")" ||
+                    printf 'Could not tag: %s\n' "$file" >&2
+            else
+                printf 'Not found, not tagged: %s\n' "$file" >&2
+            fi
+        fi
+
+        rm -f -- "$info"
+        # Without chapters the cover is embedded in the file itself, so the
+        # folder holds nothing but cover.jpg and can go
+        if [ "$total" -eq 0 ]; then
+            rm -f -- "$dir/cover.jpg"
+            rmdir -- "$dir" 2>/dev/null
+        fi
+    done
+    rm -rf -- "$meta"
+}
+
+case $mode in
+    -m)
+        # Without chapters:  [playlist/][NN_]title.opus
+        # With chapters:     [playlist/][NN_]title/NN_chapter.opus
+        #                    (the unsplit file lands in .full/ and is removed)
+        # The embedded cover is dropped from chapter files: ffmpeg cannot
+        # copy it into an opus file ("Unsupported codec id in stream 1").
+        # Instead the album folder gets a cover.jpg, which music players show.
+        yt-dlp \
+            -x \
+            --audio-format opus \
+            --audio-quality 0 \
+            --embed-thumbnail \
+            --write-thumbnail \
+            --convert-thumbnails jpg \
+            -o 'thumbnail:%(playlist_title|.)s/%(playlist_index&{:02d}_|)s%(title)s/cover.%(ext)s' \
+            --embed-metadata \
+            --split-chapters \
+            --ppa 'SplitChapters+ffmpeg_o:-map -0:v' \
+            --write-info-json \
+            -o 'infojson:%(playlist_title|.)s/%(playlist_index&{:02d}_|)s%(title)s/chapters' \
+            -P "$stage" \
+            -o '%(playlist_title|.)s/%(chapters&.full|.)s/%(playlist_index&{:02d}_|)s%(title)s.%(ext)s' \
+            -o 'chapter:%(playlist_title|.)s/%(playlist_index&{:02d}_|)s%(title)s/%(section_number)02d_%(section_title)s.%(ext)s' \
+            "$@"
+        status=$?
+        # The unsplit files are only needed if splitting went wrong
+        if [ "$status" -eq 0 ]; then
+            tag_audio "$stage"
+            find "$stage" -type d -name .full -prune -exec rm -rf -- {} +
+        fi
+        color='1;35'
+        ;;
+    -v)
+        yt-dlp \
+            -f "bv[vcodec^=vp9]+ba[acodec^=opus]/bv[vcodec^=av01]+ba[acodec^=opus]" \
+            --merge-output-format mkv \
+            --embed-thumbnail \
+            --embed-metadata \
+            -P "$stage" \
+            -o '%(channel)s_%(title)s.%(ext)s' \
+            "$@"
+        status=$?
+        color='1;34'
+        ;;
+esac
+
+if [ "$status" -ne 0 ]; then
+    # Keep whatever finished, but say clearly that something failed
+    fix_names "$stage"
+    printf '\n\033[1;31m*** Download failed (yt-dlp exit code %s) ***\033[0m\n' "$status" >&2
+    rmdir -- "$stage" 2>/dev/null ||
+        printf 'Finished files are kept in: %s\n' "$stage" >&2
+    notify -u critical "Download" "Failed - see terminal"
+    exit "$status"
+fi
+
+fix_names "$stage"
+
+# Move results into $dest without overwriting anything
+left=0
+for item in "$stage"/* "$stage"/.[!.]*; do
+    [ -e "$item" ] || continue
+    target="$dest/${item##*/}"
+    if [ -e "$target" ]; then
+        printf 'Already exists, not overwritten: %s\n' "$target" >&2
+        left=1
+    else
+        mv -- "$item" "$target"
+    fi
+done
+
+if [ "$left" -eq 0 ]; then
+    rmdir -- "$stage"
+    printf '\n\033[%sm*** Downloaded successfully ***\033[0m\n' "$color"
+    notify "Download" "Finished: $dest"
+else
+    printf 'Not moved files are kept in: %s\n' "$stage" >&2
+    notify -u critical "Download" "Finished, but some files already existed - see terminal"
+    exit 1
+fi

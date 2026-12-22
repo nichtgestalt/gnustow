@@ -1,0 +1,5 @@
+spawn-sh-at-startup "waybar -c $HOME/.config/niri/waybar/config.json -s $HOME/.config/niri/waybar/style.css"
+//spawn-at-startup ""
+//spawn-at-startup ""
+//spawn-at-startup ""
+//spawn-at-startup ""

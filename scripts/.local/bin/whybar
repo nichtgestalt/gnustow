@@ -1,10 +1,71 @@
 #!/bin/sh
+# whybar – waybar für mango steuern
+#
+#   whybar start     waybar starten, falls sie noch nicht läuft
+#   whybar toggle    Bar ein- und ausblenden
+#   whybar reload    Config und Style neu laden
+#   whybar watch     bei jeder Änderung automatisch neu laden
 
-bar=waybar
+config_dir="$HOME/.config/mango"
+config="$config_dir/config.jsonc"
+style="$config_dir/style.css"
+
+# #####
+is_running() {
+    pgrep -x waybar > /dev/null
+}
+
+# #####
+start_bar() {
+    if is_running; then
+        return
+    fi
+    waybar -c "$config" -s "$style" &
+}
+
+# #####
+toggle_bar() {
+    if is_running; then
+        pkill -USR1 -x waybar
+    else
+        start_bar
+    fi
+}
+
+# #####
+reload_bar() {
+    if is_running; then
+        pkill -USR2 -x waybar
+    else
+        start_bar
+    fi
+}
+
+# #####
+watch_config() {
+    inotifywait --monitor --quiet \
+        --event close_write --event moved_to \
+        --format '%f' "$config_dir" |
+    while read -r changed_file; do
+        case $changed_file in
+            config.jsonc | style.css)
+                reload_bar
+                ;;
+        esac
+    done
+}
+
+# #####
+# besser: der output ist für jede Zeile einzeln, um es ggf. in wofi zu pipen
+show_help() {
+    echo "Usage: whybar start | toggle | reload | watch"
+}
+
 
 case $1 in
-   '--toggle')
-      pgrep $bar && pkill $bar || $bar & ;;
-   '--reload')
-      pkill $bar && $bar ;;
+    start)  start_bar ;;
+    toggle) toggle_bar ;;
+    reload) reload_bar ;;
+    watch)  watch_config ;;
+    *)      show_help ;;
 esac

@@ -1,0 +1,9 @@
+#!/bin/bash
+
+ondir=$HOME/Dokumente/onyx/
+
+echo "Create new file"
+
+# format name to lower case and underscore
+read $name_of_new_file
+touch $ondir/$name_of_new_file.md

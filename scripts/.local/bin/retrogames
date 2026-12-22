@@ -1,0 +1,241 @@
+#!/bin/sh
+# retrogames - pick an old game in rofi and run it in Wine (or natively, see run=)
+# Usage: retrogames            show the menu
+#        retrogames ID         start a game directly (ID = file name of its .game entry)
+#
+# Layout below $RETRO_DIR (default ~/Projekte/Spiele):
+#   prefix/            shared Wine prefix (32-bit games, vb5/vb6/mfc42 installed)
+#   games/<id>/        game files, writable (games save next to their exe)
+#   library/<id>.game  one entry per game, key=value lines:
+#                        name, genre, description, dir, exe, image, midi (yes|no),
+#                        cd (optional: ISO image the game wants as its CD; may be given
+#                        several times, e.g. for CD 1 and CD 2, all are mounted at once),
+#                        run (optional: command line for a native game, e.g. an engine
+#                        re-implementation; run by sh in dir, which is also in $GAME_DIR;
+#                        exe is not used then and Wine is not started),
+#                        prefix (optional: Wine prefix of the game, default prefix/),
+#                        dlloverrides (optional: extra WINEDLLOVERRIDES entries, e.g.
+#                        mscoree=n for programs that need the prefix's Microsoft .NET;
+#                        with the variable set, Wine ignores that registry override),
+#                        disc (optional: volume label of an original disc that must be
+#                        in the drive, for copy protection that rejects images)
+#                      paths are relative to $RETRO_DIR
+#   iso/               CD images
+#
+# Games with midi=yes get the fluidsynth user service (MIDI synth for Wine).
+# It is started for the game and stopped afterwards if it was not running before.
+# Games with cd=... get their ISO attached as a loop device and mounted through
+# udisks (no root needed; without partition scan, so PC/Mac hybrid CDs mount
+# as ISO 9660 instead of showing their Mac partitions). Wine's mount manager
+# picks the mount up by itself and shows it as a CD-ROM drive with the disc's
+# volume label. After the game the ISO is unmounted and detached again, unless
+# it was attached before.
+# Wine errors (WINEDEBUG=err+all) are written to the log; set RETRO_WINEDEBUG to change.
+# The prefix uses Wine's Wayland driver (registry: HKCU\Software\Wine\Drivers),
+# which scales old 640x480 fullscreen games to the whole screen.
+# Games with disc=LABEL need that original disc in the optical drive; it is
+# mounted through udisks if needed, and Wine's mount manager shows it as a
+# CD-ROM drive. Without it the game is not started and a notification asks
+# for the disc.
+# Messages and errors go to ${XDG_CACHE_HOME:-~/.cache}/retrogames.log
+
+set -eu
+
+name=retrogames
+base=${RETRO_DIR:-$HOME/Projekte/Spiele}
+library=$base/library
+log="${XDG_CACHE_HOME:-$HOME/.cache}/$name.log"
+mkdir -p "${log%/*}"
+exec 2>>"$log"
+printf '\n[%s] %s %s\n' "$(date '+%F %T')" "$0" "$*" >&2
+
+fail() {
+    printf 'Error: %s\n' "$1" >&2
+    notify-send -a "$name" "Retro games" "$1" || true
+    exit 1
+}
+
+# Print every value of key $2 in entry file $1, one per line
+get_all() {
+    awk -v k="$2" 'index($0, k "=") == 1 { print substr($0, length(k) + 2) }' "$1"
+}
+
+# Print the value of key $2 in entry file $1 (first match, rest of the line)
+get() {
+    awk -v k="$2" 'index($0, k "=") == 1 { print substr($0, length(k) + 2); exit }' "$1"
+}
+
+# Escape &, < and > for Pango markup
+esc() {
+    printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'
+}
+
+# Attach and mount ISO $1. Loop devices that this call attached are added to
+# cd_ours, so detach_cd only undoes what this run did.
+attach_cd() {
+    [ -f "$1" ] || fail "CD image not found: $1"
+    cd_loop=$(losetup -j "$1" | head -n 1 | cut -d: -f1)
+    if [ -z "$cd_loop" ]; then
+        cd_loop=$(udisksctl loop-setup -r --no-partition-scan --no-user-interaction -f "$1" |
+            sed -n 's/.* as \(\/dev\/loop[0-9]*\)\.*$/\1/p')
+        [ -n "$cd_loop" ] || fail "Could not attach CD image: $1"
+        cd_ours="$cd_ours $cd_loop"
+    fi
+    # udisks may mount the new device by itself; wait a moment for that
+    i=0
+    while [ "$i" -lt 10 ] && [ -z "$(findmnt -n -o TARGET -S "$cd_loop")" ]; do
+        sleep 0.3
+        i=$((i + 1))
+    done
+    if [ -z "$(findmnt -n -o TARGET -S "$cd_loop")" ]; then
+        if ! udisksctl mount --no-user-interaction -b "$cd_loop" >&2; then
+            detach_cd
+            fail "Could not mount CD image: $1"
+        fi
+    fi
+    printf 'cd %s on %s at %s\n' "$1" "$cd_loop" \
+        "$(findmnt -n -o TARGET -S "$cd_loop")" >&2
+}
+
+# Check that the original disc with label $1 is in a drive and mounted
+need_disc() {
+    disc_dev=$(lsblk -nrpo NAME,TYPE,LABEL | awk -v l="$1" '$2 == "rom" && $3 == l { print $1; exit }')
+    [ -n "$disc_dev" ] || fail "Please insert the original disc \"$1\" and start again"
+    if [ -z "$(findmnt -n -o TARGET -S "$disc_dev")" ]; then
+        udisksctl mount --no-user-interaction -b "$disc_dev" >&2 ||
+            fail "Could not mount the disc \"$1\""
+    fi
+    printf 'disc %s in %s at %s\n' "$1" "$disc_dev" "$(findmnt -n -o TARGET -S "$disc_dev")" >&2
+}
+
+detach_cd() {
+    for loop in ${cd_ours:-}; do
+        udisksctl unmount --no-user-interaction -b "$loop" >&2 || true
+        udisksctl loop-delete --no-user-interaction -b "$loop" >&2 || true
+    done
+}
+
+# Run the game of entry file $1 and wait for it to end
+run_game() {
+    entry=$1
+    title=$(get "$entry" name)
+    dir=$base/$(get "$entry" dir)
+    exe=$(get "$entry" exe)
+    run=$(get "$entry" run)
+    prefix=$base/$(get "$entry" prefix)
+    [ "$prefix" != "$base/" ] || prefix=$base/prefix
+    disc=$(get "$entry" disc)
+    overrides="winemenubuilder.exe=d"
+    extra=$(get "$entry" dlloverrides)
+    [ -z "$extra" ] || overrides="$overrides;$extra"
+    [ -z "$disc" ] || need_disc "$disc"
+    if [ -n "$run" ]; then
+        [ -d "$dir" ] || fail "Game folder not found: $dir"
+    else
+        [ -f "$dir/$exe" ] || fail "Game file not found: $dir/$exe"
+    fi
+
+    started_midi=
+    if [ "$(get "$entry" midi)" = yes ] &&
+        ! systemctl --user -q is-active fluidsynth; then
+        systemctl --user start fluidsynth || printf 'fluidsynth did not start\n' >&2
+        started_midi=1
+    fi
+
+    cd_ours=
+    isos=$(get_all "$entry" cd)
+    # One ISO per line; split on newlines only, file names may contain spaces
+    old_ifs=$IFS
+    IFS='
+'
+    for iso in $isos; do
+        IFS=$old_ifs
+        attach_cd "$base/$iso"
+    done
+    IFS=$old_ifs
+
+    rc=0
+    if [ -n "$run" ]; then
+        # Native game: the command runs in the foreground until the game ends
+        printf 'start %s: %s (in %s)\n' "$title" "$run" "$dir" >&2
+        (
+            cd "$dir" && GAME_DIR=$dir exec sh -c "$run"
+        ) >/dev/null 2>>"$log" || rc=$?
+        printf 'end %s (exit %s)\n' "$title" "$rc" >&2
+        [ -z "$started_midi" ] || systemctl --user stop fluidsynth || true
+        detach_cd
+        return 0
+    fi
+
+    printf 'start %s: %s/%s\n' "$title" "$dir" "$exe" >&2
+    (
+        cd "$dir" &&
+            WINEPREFIX=$prefix WINEDEBUG=${RETRO_WINEDEBUG:-err+all} \
+            WINEDLLOVERRIDES=$overrides \
+            wine "$exe"
+    ) >/dev/null 2>>"$log" || rc=$?
+    # Wait until no process of this game is left (child processes may outlive
+    # the exe started above). Other games in the same prefix are not waited for.
+    # Wine shows the path as Z:\home\...\exe in the process list, or as
+    # C:\... for a game inside the prefix's drive_c.
+    case $dir in
+        "$prefix/drive_c/"*) winpath="C:\\$(printf '%s' "${dir#"$prefix/drive_c/"}" | tr '/' '\\')\\" ;;
+        *) winpath="Z:$(printf '%s' "$dir" | tr '/' '\\')\\" ;;
+    esac
+    # The path goes to awk through the environment, so the awk command line
+    # itself does not contain it and cannot match.
+    while ps -eo args= | WINPATH=$winpath awk '
+        index(tolower($0), tolower(ENVIRON["WINPATH"])) { found = 1 }
+        END { exit !found }'; do
+        sleep 1
+    done
+    printf 'end %s (exit %s)\n' "$title" "$rc" >&2
+
+    [ -z "$started_midi" ] || systemctl --user stop fluidsynth || true
+    detach_cd
+}
+
+[ -d "$library" ] || fail "Library not found: $library"
+
+if [ "$#" -gt 0 ]; then
+    [ -f "$library/$1.game" ] || fail "No such game: $1"
+    run_game "$library/$1.game"
+    exit 0
+fi
+
+# One rofi row per game: bold name, genre line, description; the preview
+# image as icon. Rows are separated by \036 (record separator), so a row
+# may span several lines. rofi returns the index of the chosen row.
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+rs=$(printf '\036')
+: > "$tmp/files"
+: > "$tmp/rows"
+for entry in "$library"/*.game; do
+    [ -f "$entry" ] || continue
+    img=$(get "$entry" image)
+    printf '%s\n' "$entry" >> "$tmp/files"
+    printf '<b>%s</b>\n<small>%s</small>\n<small>%s</small>\0icon\037%s%s' \
+        "$(esc "$(get "$entry" name)")" \
+        "$(esc "$(get "$entry" genre)")" \
+        "$(esc "$(get "$entry" description)")" \
+        "$base/$img" "$rs" >> "$tmp/rows"
+done
+[ -s "$tmp/files" ] || fail "No games in $library"
+
+# Big icons for the previews; the rest of the look comes from the user theme
+index=$(rofi -dmenu -i -no-custom -format i -markup-rows -show-icons \
+    -sep "$rs" -p "" -l 3 \
+    -theme-str 'window { width: 52em; }' \
+    -theme-str 'element { children: [ element-icon, element-text ]; spacing: 1em; }' \
+    -theme-str 'element-icon { size: 8em; }' \
+    -theme-str 'element-text { vertical-align: 0.5; }' \
+    < "$tmp/rows") || exit 0
+case $index in
+    '' | *[!0-9]*) exit 0 ;;
+esac
+entry=$(sed -n "$((index + 1))p" "$tmp/files")
+[ -n "$entry" ] || exit 0
+
+# Detach, so rofi's caller is not blocked while the game runs
+setsid -f "$0" "$(basename "$entry" .game)" </dev/null >/dev/null 2>&1

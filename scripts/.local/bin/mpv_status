@@ -1,0 +1,33 @@
+#!/bin/sh
+# mpv_status - waybar custom module for mpv (via MPRIS / playerctl)
+#
+# Prints one JSON line per change:
+#   text     "[ title ]"
+#   tooltip  folder of the playing file
+#   class    playing / paused
+# When mpv is not running, the text is empty and waybar hides the module.
+
+set -u
+
+# Tab-separated, the title may contain anything else
+playerctl -p mpv --follow metadata \
+    --format '{{status}}	{{title}}	{{xesam:url}}' 2>/dev/null |
+while IFS='	' read -r status title url; do
+    if [ -z "$status" ]; then
+        printf '{"text": ""}\n'
+        continue
+    fi
+
+    # file:///home/x/Musik/album/01_a.opus -> album (percent-encoding decoded)
+    folder=$(printf '%s' "$url" | python3 -c '
+import sys, os, urllib.parse
+u = urllib.parse.urlparse(sys.stdin.read())
+print(os.path.basename(os.path.dirname(urllib.parse.unquote(u.path))) if u.path else "")')
+
+    class=$(printf '%s' "$status" | tr '[:upper:]' '[:lower:]')
+
+    # waybar parses text and tooltip as Pango markup: escape & < >
+    jq -cn --arg title "$title" --arg folder "$folder" --arg class "$class" '
+        def pango: gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;");
+        {text: "[ \($title | pango) ]", tooltip: ($folder | pango), class: $class}'
+done

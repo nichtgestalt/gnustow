@@ -1,0 +1,118 @@
+#!/bin/sh
+# pdf_picker - pick a PDF below one or more directories in rofi, open it in zathura
+# Usage: pdf_picker [DIRECTORY...]   (default: current directory)
+#
+# With one directory, entries are shown relative to it. With several, each
+# entry starts with the name of its directory (e.g. "pdf/book.pdf"), so it is
+# clear where a file comes from.
+#
+# The list of PDFs is written to a cache file, one per directory:
+#   ${XDG_CACHE_HOME:-~/.cache}/pdf_picker/<directory path>.list
+# The file is only built when it does not exist yet, or when a file was added,
+# removed or renamed below the directory since then.
+# Messages and errors are written to ${XDG_CACHE_HOME:-~/.cache}/pdf_picker.log
+
+set -eu
+
+name=pdf_picker
+cache_root="${XDG_CACHE_HOME:-$HOME/.cache}"
+log="$cache_root/$name.log"
+mkdir -p "$cache_root/$name"
+exec 2>>"$log"
+printf '\n[%s] %s %s\n' "$(date '+%F %T')" "$0" "$*" >&2
+
+fail() {
+    printf 'Error: %s\n' "$1" >&2
+    notify-send "$name" "$1" || true
+    exit 1
+}
+
+warn() {
+    printf 'Warning: %s\n' "$1" >&2
+    notify-send "$name" "$1" || true
+}
+
+[ "$#" -gt 0 ] || set -- .
+
+# Write all PDFs below $1 (relative to it) into the cache file $2, hidden
+# entries skipped. The list goes to a temporary name first and is moved into
+# place when done, so it is never read half-written.
+build_cache() {
+    find "${1:-/}" -mindepth 1 -name '.*' -prune -o \
+        -type f -iname '*.pdf' -print |
+        cut -c "$((${#1} + 2))-" |
+        sort > "$2.new"
+    mv -f -- "$2.new" "$2"
+    printf 'cache built: %s\n' "$2" >&2
+}
+
+# Print the cache file for directory $1, (re)building it when needed.
+# Adding, removing or renaming a file changes the mtime of its directory,
+# so one directory newer than the cache file means the list is outdated.
+cache_for() {
+    # One cache file per directory: /home/x/Projekte -> %home%x%Projekte.list
+    c="$cache_root/$name/$(printf '%s' "${1:-/}" | tr '/' '%').list"
+    if [ ! -s "$c" ]; then
+        build_cache "$1" "$c"
+    elif [ -n "$(find "${1:-/}" -name '.*' -prune -o \
+            -type d -newer "$c" -print 2>/dev/null | head -n 1)" ]; then
+        build_cache "$1" "$c"
+    else
+        printf 'cache used: %s\n' "$c" >&2
+    fi
+    printf '%s\n' "$c"
+}
+
+# Two lists with one line per PDF in the same order: what rofi shows, and
+# the absolute path. rofi returns the index of the choice, which is then
+# looked up in the path list, so equal names in two directories cannot mix.
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+shown="$tmp/shown"
+paths="$tmp/paths"
+: > "$shown"
+: > "$paths"
+
+ndirs=$#
+for arg in "$@"; do
+    if [ ! -d "$arg" ]; then
+        warn "Directory not found, skipped: $arg"
+        continue
+    fi
+    # Absolute path without trailing slash, so the prefix can be cut off cleanly
+    dir=$(cd -- "$arg" && pwd -P)
+    dir=${dir%/}
+    cache=$(cache_for "$dir")
+
+    if [ "$ndirs" -gt 1 ]; then
+        label="${dir##*/}/"
+    else
+        label=
+    fi
+    awk -v label="$label" -v dir="$dir" -v paths="$paths" '
+        { print label $0; print dir "/" $0 >> paths }
+    ' "$cache" >> "$shown"
+done
+
+count=$(wc -l < "$paths")
+count=$((count + 0))
+printf '%s PDFs in %s\n' "$count" "$*" >&2
+[ "$count" -gt 0 ] || fail "No PDFs found in: $*"
+
+lines=$count
+[ "$lines" -le 8 ] || lines=8
+
+# -no-custom: only entries from the list can be chosen
+# -format i:  rofi prints the index (0-based) of the chosen line
+index=$(rofi -dmenu -i -no-custom -format i -p "" \
+    -l "$lines" < "$shown") || exit 0
+case $index in
+    '' | *[!0-9]*) exit 0 ;;
+esac
+
+file=$(sed -n "$((index + 1))p" "$paths")
+[ -f "$file" ] || fail "No such file: $file"
+
+# Detach zathura so the caller is not blocked; its output goes to the log
+printf 'open %s\n' "$file" >&2
+setsid -f zathura -- "$file" >/dev/null 2>>"$log"

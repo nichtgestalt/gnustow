@@ -1,0 +1,63 @@
+# "fill" scales it to cover the screen and crops the rest.
+
+# Background
+#image=~/Bilder/wallpaper/chatgpt/blured_wallpaper.png
+color=eff0f1
+scaling=fill
+
+# Behaviour
+daemonize
+ignore-empty-password
+show-failed-attempts
+indicator-caps-lock
+
+# Never show the xkb layout box
+hide-keyboard-layout
+
+# Indicator: always visible, thin ring
+indicator-idle-visible
+indicator-radius=90
+indicator-thickness=7
+
+# Text
+font=Inter
+font-size=20
+
+# Idle
+inside-color=fcfcfc
+ring-color=bdc3c7
+line-color=00000000
+separator-color=00000000
+text-color=232629
+
+# Typing
+key-hl-color=7f8c8d
+
+# Backspace
+bs-hl-color=16a085
+
+# Verifying password
+inside-ver-color=fcfcfc
+ring-ver-color=1abc9c
+line-ver-color=00000000
+text-ver-color=186c60
+
+# Wrong password
+inside-wrong-color=fcfcfc
+ring-wrong-color=c0392b
+line-wrong-color=00000000
+text-wrong-color=c0392b
+
+# Input cleared
+inside-clear-color=fcfcfc
+ring-clear-color=707d8a
+line-clear-color=00000000
+text-clear-color=707d8a
+
+# Caps Lock active
+inside-caps-lock-color=fcfcfc
+ring-caps-lock-color=f67400
+line-caps-lock-color=00000000
+text-caps-lock-color=f67400
+caps-lock-key-hl-color=3daee9
+caps-lock-bs-hl-color=da4453

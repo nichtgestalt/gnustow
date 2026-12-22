@@ -1,0 +1,29 @@
+#!/bin/sh
+# pdfsearch-rofi - ask for a search term with rofi, then run pdfsearch in kitty
+# Usage: pdfsearch-rofi [FOLDER]
+
+set -eu
+
+pdfsearch=$(command -v pdfsearch || printf '%s' "$HOME/.local/bin/pdfsearch")
+
+# Prompt only: no list, Enter returns the typed text
+term=$(rofi -dmenu \
+    -theme wofi-breeze-prompt \
+    -p "" \
+    -l 0 \
+    < /dev/null) || exit 0
+
+# Trim surrounding whitespace; empty input means abort
+term=$(printf '%s' "$term" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+[ -n "$term" ] || exit 0
+
+# Run the search inside kitty. On error (e.g. no hits) keep the window
+# open until a key is pressed so the message can be read.
+exec kitty --class pdfsearch --title "PDF search: $term" sh -c '
+    printf "Searching for \"%s\" ...\n" "$2"
+    "$1" "$2" ${3:+"$3"} || {
+        printf "\nPress any key to close."
+        stty -icanon -echo 2>/dev/null
+        dd bs=1 count=1 >/dev/null 2>&1
+    }
+' sh "$pdfsearch" "$term" "${1:-}"

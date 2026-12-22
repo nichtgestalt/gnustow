@@ -1,0 +1,212 @@
+#!/bin/sh
+
+# Change the brightness of the focused monitor and show it as a wob bar.
+#   bright_wob --up-5 | --up-1 | --down-5 | --down-1
+#
+# The focused monitor is asked from mango (mmsg).
+#   laptop display (eDP, LVDS, DSI)  -> brightnessctl, instant
+#   external monitor                 -> ddcutil (DDC/CI), about 0.6 s per command
+#
+# For external monitors the wob bar is updated at once from a cached value and
+# ddcutil runs in the background. Presses during a running ddcutil call are
+# collected: when it is done, the latest value is sent once more.
+#
+# wob reads ~/.cache/wob/bright.wob via "tail -F ... | wob" (see mango config.conf).
+#
+# ---------------------------------------------------------------------------
+# Setup on a new system (Fedora package names)
+# ---------------------------------------------------------------------------
+#
+# 1. Programs
+#      sudo dnf install brightnessctl ddcutil jq wob
+#    mmsg comes with mango.
+#      brightnessctl  laptop display (backlight)
+#      ddcutil        external monitors (DDC/CI over i2c)
+#      jq             reads the JSON from mmsg
+#      wob            the bar
+#
+# 2. Access to the laptop backlight
+#    Usually works right away (brightnessctl uses systemd-logind). Test:
+#      brightnessctl --class=backlight -m
+#    If setting fails with "Permission denied":
+#      sudo usermod -aG video "$USER"        then log out and in again
+#
+# 3. Access to external monitors (i2c)
+#    The kernel module i2c-dev must be loaded. On Fedora the ddcutil package does
+#    this itself (/usr/lib/modules-load.d/ddcutil.conf), but only from the next
+#    boot on. Check with "lsmod | grep i2c_dev", otherwise load it by hand:
+#      sudo modprobe i2c-dev
+#    On distributions without such a file, load it at every boot:
+#      echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf
+#    The ddcutil package installs /usr/lib/udev/rules.d/60-ddcutil-i2c.rules,
+#    which gives the logged-in user access to /dev/i2c-*. Right after installing,
+#    udev has to apply it once (or reboot):
+#      sudo udevadm trigger --subsystem-match=i2c-dev
+#    Check: /dev/i2c-* should now show a "+" (ACL), e.g. crw-rw----+
+#      ls -l /dev/i2c-*
+#    If the rule is missing on another distribution, use a group instead:
+#      sudo groupadd --system i2c
+#      sudo usermod -aG i2c "$USER"
+#      echo 'KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"' |
+#          sudo tee /etc/udev/rules.d/45-i2c.rules
+#      sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=i2c-dev
+#      then log out and in again
+#
+# 4. Test the monitor (DDC/CI must also be switched on in the monitor menu)
+#      ddcutil detect            lists the monitors and their i2c bus
+#      ddcutil getvcp 10         current brightness (VCP code 10)
+#    Laptop displays always show "does not support DDC/CI", that is normal.
+#    Monitors behind some docks or adapters may not pass DDC/CI through.
+#
+# 5. mango config.conf
+#      exec_once=tail -F ~/.cache/wob/bright.wob | wob -c ~/.config/wob/brightness.wob
+#      binds=NONE,XF86MonBrightnessUp,spawn,~/.local/bin/bright_wob --up-5
+#      binds=NONE,XF86MonBrightnessDown,spawn,~/.local/bin/bright_wob --down-5
+#    The script must be executable:
+#      chmod +x ~/.local/bin/bright_wob
+#
+# 6. If a monitor is moved to another port or dock, delete the cached bus:
+#      ~/.cache/bright_wob/<monitor>.bus     (e.g. DP-3.bus)
+#    The script also clears it itself when reading the monitor fails.
+# ---------------------------------------------------------------------------
+
+WOBDIR=$HOME/.cache/wob
+WOBFILE=$WOBDIR/bright.wob
+STATE=${XDG_CACHE_HOME:-$HOME/.cache}/bright_wob
+
+# Laptop: never go below this, so the screen does not turn completely black
+LAPTOP_MIN=1%
+# Cached value of an external monitor is read again from the monitor after this
+# many minutes (in case it was changed with the buttons on the monitor)
+RESYNC_MIN=5
+
+mkdir -p "$WOBDIR" "$STATE"
+[ -f "$WOBFILE" ] || touch "$WOBFILE"
+
+die() {
+	notify-send "bright_wob" "$1" || true
+	echo "bright_wob: $1" >&2
+	exit 1
+}
+
+# Append a value to the wob file (same logic as in vol_wob: appending is
+# required for "tail -F", the file is emptied once it grows beyond 64 KB)
+wob_write() {
+	[ "$(wc -c < "$WOBFILE")" -gt 65536 ] && : > "$WOBFILE"
+	echo "$1" >> "$WOBFILE"
+}
+
+# Name of the focused monitor, e.g. eDP-1 or DP-3
+focused_monitor() {
+	mmsg get all-monitors 2>/dev/null |
+		jq -r '.monitors[] | select(.active) | .name' | head -n 1
+}
+
+# --- laptop display ---------------------------------------------------------
+
+# $1: change for brightnessctl, e.g. "5%+"
+laptop() {
+	command -v brightnessctl >/dev/null 2>&1 || die "brightnessctl is not installed"
+	brightnessctl --quiet --class=backlight --min-value="$LAPTOP_MIN" set "$1" || exit 1
+	cur=$(brightnessctl --class=backlight get)
+	max=$(brightnessctl --class=backlight max)
+	wob_write $(( (cur * 100 + max / 2) / max ))
+}
+
+# --- external monitor -------------------------------------------------------
+
+# i2c bus number of monitor $1 (e.g. DP-3), cached in $STATE/<name>.bus
+bus_of() {
+	busfile=$STATE/$1.bus
+	if [ ! -s "$busfile" ]; then
+		ddcutil detect --terse 2>/dev/null | awk -v con="$1" '
+			/I2C bus:/       { bus = $NF; sub(".*i2c-", "", bus) }
+			/DRM connector:/ { c = $NF; sub("^card[0-9]+-", "", c); if (c == con) { print bus; exit } }
+		' > "$busfile"
+	fi
+	cat "$busfile"
+}
+
+# Current brightness of the monitor on bus $1, read from the monitor
+read_ddc() {
+	ddcutil --bus "$1" getvcp 10 --brief 2>/dev/null | awk '{ print $4 }'
+}
+
+# Background worker: send the cached value until it no longer changes.
+# Only one worker per monitor runs at a time (mkdir as a lock).
+ddc_worker() {
+	bus=$1 valfile=$2 lock=$3
+	while :; do
+		while :; do
+			target=$(cat "$valfile")
+			ddcutil --bus "$bus" --noverify setvcp 10 "$target" >/dev/null 2>&1
+			[ "$(cat "$valfile")" = "$target" ] && break
+		done
+		rmdir "$lock"
+		# A press between the check above and rmdir would be lost, so look once
+		# more and take the lock again if the value changed in the meantime
+		[ "$(cat "$valfile")" = "$target" ] && break
+		mkdir "$lock" 2>/dev/null || break
+	done
+}
+
+# $1: monitor name, $2: step in percent, e.g. 5 or -5
+external() {
+	command -v ddcutil >/dev/null 2>&1 || die "ddcutil is not installed"
+	bus=$(bus_of "$1")
+	[ -n "$bus" ] || die "$1 does not support DDC/CI"
+
+	valfile=$STATE/$1.value
+	lock=$STATE/$1.lock
+
+	# Read the real value when there is no cached one or it is older than
+	# RESYNC_MIN minutes, but not while a worker is still sending values
+	if [ ! -d "$lock" ] &&
+		{ [ ! -s "$valfile" ] || [ -n "$(find "$valfile" -mmin +"$RESYNC_MIN")" ]; }; then
+		cur=$(read_ddc "$bus")
+		if [ -z "$cur" ]; then
+			# The bus may have changed (other port, dock): detect again next time
+			: > "$STATE/$1.bus"
+			die "could not read the brightness of $1"
+		fi
+		echo "$cur" > "$valfile"
+	fi
+
+	new=$(( $(cat "$valfile") + $2 ))
+	[ "$new" -lt 0 ] && new=0
+	[ "$new" -gt 100 ] && new=100
+	echo "$new" > "$valfile"
+	wob_write "$new"
+
+	# Start a worker unless one is already running for this monitor
+	if mkdir "$lock" 2>/dev/null; then
+		ddc_worker "$bus" "$valfile" "$lock" &
+	fi
+}
+
+# --- main -------------------------------------------------------------------
+
+case $1 in
+	'--up-5')   step=5 ;;
+	'--up-1')   step=1 ;;
+	'--down-5') step=-5 ;;
+	'--down-1') step=-1 ;;
+	*)
+		echo "usage: bright_wob --up-5|--up-1|--down-5|--down-1" >&2
+		exit 2 ;;
+esac
+
+mon=$(focused_monitor)
+[ -n "$mon" ] || die "could not get the focused monitor from mango"
+
+case $mon in
+	eDP*|LVDS*|DSI*)
+		if [ "$step" -lt 0 ]; then
+			laptop "${step#-}%-"
+		else
+			laptop "${step}%+"
+		fi
+		;;
+	*)
+		external "$mon" "$step" ;;
+esac

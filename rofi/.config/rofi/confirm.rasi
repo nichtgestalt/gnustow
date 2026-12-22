@@ -1,0 +1,57 @@
+/* confirm: yes/no dialog based on wofi-breeze.rasi.
+   Same colors and font. The prompt is white (foreground) instead of grey,
+   with a warning glyph in front of it and a dark red border.
+   Used by ~/.local/bin/confirm */
+
+@import "~/.config/rofi/wofi-breeze.rasi"
+
+* {
+    warning: #c0392b;   /* red from the alacritty breeze theme, used for the symbol */
+    frame:   #783228;   /* dim red from the alacritty breeze theme */
+}
+
+window {
+    width: 460px;
+}
+
+mainbox {
+    children: [ inputbar, listview ];
+}
+
+/* No text entry: only symbol and prompt */
+inputbar {
+    children: [ textbox-icon, prompt ];
+    spacing:  0;
+}
+
+/* The symbol next to the prompt: nf-fa-warning (U+F071) */
+textbox-icon {
+    str:            "";
+    expand:         false;
+    text-color:     @warning;
+    font:           "Hack Nerd Font Bold 14";
+    padding:        0 0.7em 0 0.15em;
+    vertical-align: 0.5;
+}
+
+prompt {
+    text-color:     @foreground;
+    padding:        0;
+    vertical-align: 0.5;
+    expand:         true;
+}
+
+/* Yes and No side by side, same width */
+listview {
+    columns:       2;
+    lines:         1;
+    fixed-columns: true;
+    fixed-height:  true;
+    dynamic:       false;
+    flow:          horizontal;
+    spacing:       0;
+}
+
+element-text {
+    horizontal-align: 0.5;
+}

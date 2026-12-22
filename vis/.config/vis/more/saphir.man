@@ -1,0 +1,312 @@
+.\" -*- coding: utf-8 -*-
+.\" Man page for saphir.lua, a wiki link plugin for vis.
+.\" View with: man -l ~/.config/vis/more/saphir.man
+.TH SAPHIR 7 "November 2026" "vis 0.9" "vis-Plugins"
+.SH NAME
+saphir \- Wiki-Links in Markdown-Dateien für den Editor vis
+.\" ------------------------------------------------------------------
+.SH ÜBERSICHT
+In
+.I visrc.lua
+eintragen:
+.PP
+.EX
+local saphir = require(\(aqmore.saphir\(aq)
+.EE
+.PP
+Danach ist saphir in jeder Datei aktiv, die auf
+.B .md
+oder
+.B .markdown
+endet.
+.\" ------------------------------------------------------------------
+.SH BESCHREIBUNG
+Mit saphir kannst du in vis von einer Notiz zur nächsten springen,
+fast wie in einem Wiki.
+Ein Link ist ein ganz normaler Markdown-Link:
+.PP
+.EX
+[Text, den man sieht](Ziel)
+.EE
+.PP
+Das
+.I Ziel
+kann eine andere Notiz sein, eine Überschrift, eine PDF-Datei,
+ein Video, ein Bild, ein Ordner oder eine Internetadresse.
+.\" ------------------------------------------------------------------
+.SH TASTEN
+Alle Tasten gelten im Normal-Modus.
+.TP
+.B Enter
+.RS
+.IP \(bu 2
+Steht der Cursor auf einem Link, wird das Ziel geöffnet.
+.IP \(bu 2
+Steht der Cursor auf einem einfachen Wort, wird daraus ein Link,
+und die neue Notiz wird gleich geöffnet.
+Aus
+.B Schulter
+wird
+.BR [Schulter](schulter.md) .
+Der Dateiname ist immer kleingeschrieben.
+.IP \(bu 2
+Ein Wort besteht aus Buchstaben (auch Umlaute), Ziffern und
+.BR _ .
+Bindestriche, Satzzeichen und Leerzeichen beenden das Wort.
+Aus
+.B Hals-Wirbelsäule
+wird also nur der Teil unter dem Cursor zum Link.
+Willst du mehrere Wörter verlinken, schreib den Link von Hand (siehe unten).
+.RE
+.TP
+.BR Backspace " oder " Strg+h
+Zurück zur vorherigen Notiz.
+Der Cursor steht dann wieder dort, wo du vorher warst.
+Das funktioniert auch über mehrere Stufen hinweg, und auch aus
+Textdateien wie
+.IR notiz.txt ,
+die ein Link in vis geöffnet hat.
+Dort gibt es nur den Weg zurück; neue Links legt Enter nur in
+Markdown-Dateien an.
+.PP
+Bevor saphir eine andere Datei öffnet, speichert es die aktuelle Datei,
+falls du etwas geändert hast.
+.\" ------------------------------------------------------------------
+.SH LINKS RICHTIG SCHREIBEN
+.SS Die wichtigste Regel: keine Leerzeichen im Ziel
+Im Ziel (in den runden Klammern) darf kein Leerzeichen stehen.
+Alles nach dem ersten Leerzeichen wird ignoriert.
+Das ist keine Eigenart von saphir, sondern so ist Markdown festgelegt.
+.PP
+Falsch:
+.PP
+.EX
+[Notizen](meine notizen.md)
+.EE
+.PP
+Richtig ist eine dieser drei Schreibweisen:
+.PP
+.EX
+[Notizen](meine\-notizen.md)       Dateiname ohne Leerzeichen (am besten)
+[Notizen](meine%20notizen.md)      %20 steht für ein Leerzeichen
+[Notizen](<meine notizen.md>)      spitze Klammern um das ganze Ziel
+.EE
+.PP
+Der Text in den
+.B eckigen
+Klammern darf dagegen beliebige Leerzeichen enthalten.
+.SS Andere Notiz
+.EX
+[Anatomie](anatomie.md)
+[Anatomie](themen/anatomie.md)
+.EE
+.PP
+Gibt es die Notiz noch nicht, wird sie angelegt.
+Sie wird erst als Datei gespeichert, wenn du etwas hineinschreibst.
+.SS Überschrift in einer anderen Notiz
+Hinter den Dateinamen kommt ein
+.B #
+und dann die Überschrift.
+.PP
+.EX
+[Muskeln](anatomie.md#muskeln)
+.EE
+.PP
+Hat die Überschrift mehrere Wörter, ersetzt du jedes Leerzeichen durch
+einen Bindestrich.
+Groß- und Kleinschreibung ist egal.
+Satzzeichen wie
+.B : , ? !
+lässt du einfach weg.
+.PP
+Für die Überschrift
+.PP
+.EX
+## Schulter: Anatomie
+.EE
+.PP
+schreibst du also:
+.PP
+.EX
+[Schulter](notizen.md#schulter\-anatomie)
+.EE
+.PP
+Diese Schreibweise verstehen auch andere Programme wie pandoc oder GitHub.
+.PP
+Es werden nur Überschriften gefunden, die mit
+.B #
+beginnen
+.RB ( "# Titel" ", " "## Titel" " ...)."
+Überschriften, die mit einer Linie aus
+.B ===
+oder
+.B \-\-\-
+unterstrichen sind, findet saphir nicht.
+.SS Überschrift in derselben Notiz
+Den Dateinamen einfach weglassen:
+.PP
+.EX
+[nach unten](#zusammenfassung)
+.EE
+.SS PDF auf einer bestimmten Seite
+.EX
+[Skript](pdf/skript.pdf#page=12)
+.EE
+.PP
+Ohne
+.B #page=
+öffnet sich die erste Seite.
+.SS Video oder Audio ab einer bestimmten Stelle
+.EX
+[Video](videos/test.webm#t=83)         ab Sekunde 83
+[Video](videos/test.webm#t=1:23)       ab 1 Minute 23
+[Video](videos/test.webm#t=1:02:03)    ab 1 Stunde 2 Minuten 3 Sekunden
+.EE
+.SS Bilder, Ordner und andere Dateien
+.EX
+[Foto](bilder/knie.png)
+[Ordner](material/)
+.EE
+.PP
+Diese Dateien müssen schon existieren, sonst erscheint
+.BR "File not found" .
+.SS Internetadressen und E-Mail
+.EX
+[Beispiel](https://example.org)
+[Mail](mailto:name@example.org)
+.EE
+.PP
+Hier darf ein
+.B #
+vorkommen; die Adresse wird unverändert weitergegeben.
+.SS Wo sucht saphir die Dateien?
+.TP
+.B anatomie.md
+im selben Ordner wie die Notiz, in der der Link steht
+.TP
+.B themen/anatomie.md
+im Unterordner
+.I themen
+neben dieser Notiz
+.TP
+.B ../anatomie.md
+einen Ordner höher
+.TP
+.B ~/notizen/anatomie.md
+in deinem Home-Verzeichnis
+.TP
+.B /home/.../anatomie.md
+genau unter diesem vollständigen Pfad
+.SS Weitere Regeln
+.IP \(bu 2
+Der ganze Link muss in einer Zeile stehen.
+.IP \(bu 2
+Im sichtbaren Text darf keine
+.B ]
+vorkommen.
+.IP \(bu 2
+Runde Klammern im Dateinamen gehen, wenn sie paarweise vorkommen:
+.BR [Bild](knie_(links).png) .
+Bei einer einzelnen Klammer das Ziel in
+.B <...>
+setzen.
+.IP \(bu 2
+Hinter dem Ziel darf ein Titel in Anführungszeichen stehen; saphir
+ignoriert ihn:
+.BR "[Text](anatomie.md \(dqMein Titel\(dq)" .
+.\" ------------------------------------------------------------------
+.SH WELCHES PROGRAMM ÖFFNET WAS?
+saphir fragt das Programm
+.BR file ,
+um welche Art von Datei es sich handelt (den MIME-Typ),
+und wählt danach das Programm.
+Voreingestellt ist:
+.TP
+.B Textdateien
+in vis (.md- und .markdown-Dateien immer in vis)
+.TP
+.B PDF
+.B zathura
+.TP
+.B Video und Audio
+.B mpv
+.TP
+.B Ordner
+.B nautilus
+.TP
+.B Internetadressen
+.B firefox
+.TP
+.B alles andere
+.B xdg\-open
+.PP
+Eigene Regeln trägst du in
+.I visrc.lua
+ein.
+Sie werden vor den Voreinstellungen geprüft; die erste passende Regel gilt.
+.PP
+.EX
+local saphir = require(\(aqmore.saphir\(aq)
+saphir.rules = {
+  { match = \(aqimage/*\(aq,         cmd = \(aqmpv \-\-force\-window=yes {file}\(aq },
+  { match = \(aqtext/x\-lua\(aq,      vis = true },
+  { match = \(aqhttps://*\(aq,       cmd = \(aqfirefox {url}\(aq },
+}
+saphir.fallback = \(aqxdg\-open {file}\(aq
+.EE
+.PP
+Im Befehl kannst du diese Platzhalter benutzen:
+.TP
+.B {file}
+der Pfad der Datei (bei Internetadressen die Adresse)
+.TP
+.B {url}
+dasselbe wie {file}
+.TP
+.B {page}
+die Seite aus #page=, sonst 1
+.TP
+.B {time}
+die Sekunden aus #t=, sonst 0
+.TP
+.B {mime}
+der MIME-Typ
+.PP
+Welchen MIME-Typ eine Datei hat, zeigt:
+.PP
+.EX
+file \-\-mime\-type datei.png
+.EE
+.\" ------------------------------------------------------------------
+.SH MELDUNGEN
+.TP
+.B Heading not found: ...
+Die Überschrift gibt es nicht.
+Meist steht ein Leerzeichen im Ziel; nimm Bindestriche (siehe oben).
+.TP
+.B File not found: ...
+Die Datei gibt es nicht oder der Pfad stimmt nicht.
+.TP
+.B No word under the cursor
+Der Cursor steht auf einem Leerzeichen oder Satzzeichen.
+.TP
+.B Program not found: ...
+Das Programm aus der Regel ist nicht installiert.
+.TP
+.B The file has no name yet ...
+Die Datei muss erst mit
+.B :w name.md
+gespeichert werden.
+.\" ------------------------------------------------------------------
+.SH DATEIEN
+.TP
+.I ~/.config/vis/more/saphir.lua
+das Plugin
+.TP
+.I ~/.config/vis/visrc.lua
+deine Einstellungen
+.SH SIEHE AUCH
+.BR vis (1),
+.BR file (1),
+.BR zathura (1),
+.BR mpv (1)

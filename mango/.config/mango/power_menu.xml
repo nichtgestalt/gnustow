@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Power menu for waybar (used by "custom/power" in config.jsonc) -->
+<!-- Every id must match a key in "menu-actions" -->
+<interface>
+  <object class="GtkMenu" id="menu">
+
+    <!-- Session: harmless, nothing is closed -->
+    <child>
+      <object class="GtkMenuItem" id="lock">
+        <property name="label">Lock</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="suspend">
+        <property name="label">Suspend</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="screenoff">
+        <property name="label">Screen off</property>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkSeparatorMenuItem" id="separator1"/>
+    </child>
+
+    <!-- Optical drive: refuses while the drive is in use (e.g. ddrescue) -->
+    <child>
+      <object class="GtkMenuItem" id="eject">
+        <property name="label">Eject CD</property>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkSeparatorMenuItem" id="separator3"/>
+    </child>
+
+    <!-- Closes all windows -->
+    <child>
+      <object class="GtkMenuItem" id="quit">
+        <property name="label">Quit mango</property>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkSeparatorMenuItem" id="separator2"/>
+    </child>
+
+    <!-- Restart / power off the computer -->
+    <child>
+      <object class="GtkMenuItem" id="reboot">
+        <property name="label">Reboot</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="poweroff">
+        <property name="label">Shut down</property>
+      </object>
+    </child>
+
+  </object>
+</interface>

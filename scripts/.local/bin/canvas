@@ -1,0 +1,114 @@
+#!/bin/sh
+
+# define dependencies
+all_deps="fzf \
+vis \
+tmux"
+
+# check for dependencies
+for dependency in $all_deps; do
+    if ! command -v "$dependency" >/dev/null 2>&1; then
+        printf 'Fehler: Abhängigkeit fehlt: %s\n' "$dependency" >&2
+        exit 1
+    fi
+done
+
+
+# check projects directory
+export project_dir="$HOME/Projekte"
+
+if [ ! -d "$project_dir" ]; then
+    printf 'Der Ordner "%s" existiert nicht. Soll er erstellt werden? [y/N] ' "$project_dir"
+    read -r answer
+
+    case "$answer" in
+        y|Y)
+            if ! mkdir -p "$project_dir"; then
+                printf 'Fehler: Ordner konnte nicht erstellt werden.\n' >&2
+                exit 1
+            fi
+            ;;
+        *)
+            printf 'Abgebrochen.\n'
+            exit 1
+            ;;
+    esac
+fi
+
+project_result_file=$(mktemp) || exit 1
+export project_result_file
+trap 'rm -f "$project_result_file"' EXIT HUP INT TERM
+
+# define fzf flags
+canvas_menu() {
+    fzf -e -i \
+        --prompt='select file: ' \
+        --layout=reverse \
+        --border=sharp \
+        --border-label=' C A N V A S ' \
+        --padding=3 \
+        --no-scrollbar \
+        --color='bg:-1,fg:7' \
+        --color='bg+:-1,fg+:-1' \
+        --color='prompt:4:bold' \
+        --color='border:-1' \
+        --pointer='@>' \
+        --color='pointer:5:bold' \
+        --color='hl:4,hl+:-1:4' \
+        --color='info:8' \
+        --color='gutter:0' \
+        --bind 'alt-j:execute(~/.local/bin/new_canvas.sh > "$project_result_file")+abort' \
+        --footer='M+j = new project' \
+        --color='footer:8' \
+        --preview 'ls $project_dir/{} --color=always'
+}
+
+
+# choose project from directory
+selected_project=$(
+    for dir in "$project_dir"/*/; do
+        [ -d "$dir" ] || continue
+        dir=${dir%/}
+        printf '%s\n' "${dir##*/}"
+    done | canvas_menu
+)
+
+# use the newly created project, if any
+if [ -s "$project_result_file" ]; then
+    selected_project=$(cat "$project_result_file")
+fi
+
+# check whether a project was selected
+if [ -z "$selected_project" ]; then
+    printf 'No project chosen.\n'
+    exit 0
+fi
+
+# define the selected project's directory
+selected_dir="$project_dir/$selected_project"
+
+open_canvas() {
+    if tmux has-session -t "=$selected_project" 2>/dev/null; then
+        tmux attach-session -t "=$selected_project"
+    else
+        # Create project files if they do not exist
+        [ -f "$selected_dir/known.md" ] ||
+            printf '#### Bekannt\n\n\n' > "$selected_dir/known.md"
+
+        [ -f "$selected_dir/unknown.md" ] ||
+            printf '### Unbekannt\n\n\n' > "$selected_dir/unknown.md"
+
+        [ -f "$selected_dir/done.md" ] ||
+            printf '# Fertig\n\n\n' > "$selected_dir/done.md"
+
+        # Create tmux session and open files in three panes
+        tmux new-session -d -s "$selected_project" \
+            -c "$selected_dir" "vis +'$' known.md" \; \
+            split-window -h -c "$selected_dir" "vis +'$' unknown.md" \; \
+            split-window -h -c "$selected_dir" "vis +'$' done.md" \; \
+            select-layout even-horizontal \; \
+            attach-session -t "=$selected_project"
+    fi
+}
+
+open_canvas

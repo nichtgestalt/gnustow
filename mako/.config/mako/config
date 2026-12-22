@@ -1,0 +1,16 @@
+layer=overlay
+max-visible=5
+
+border-size=2
+font=hack 14
+default-timeout=5000
+
+padding=10
+anchor=top-right
+
+text-alignment=left
+
+background-color=#232627
+text-color=#ffffff
+border-color=#fcfcfc
+border-radius=1

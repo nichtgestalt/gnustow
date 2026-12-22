@@ -1,0 +1,55 @@
+#!/bin/sh
+# powerprofile - show or change the power profile
+#   powerprofile get          print the active profile (default)
+#   powerprofile set PROFILE  power-saver | balanced | performance
+#
+# The menu lives in waybar: battery module, ~/.config/mango/powerprofile_menu.xml
+# Uses the power-profiles-daemon D-Bus API, which tuned-ppd provides.
+# tuned-ppd maps the profiles to TuneD profiles (see /etc/tuned/ppd.conf);
+# "balanced" becomes "balanced-battery" automatically while on battery.
+# Allowed without a password for the active session (polkit).
+
+set -u
+
+BUS=net.hadess.PowerProfiles
+OBJ=/net/hadess/PowerProfiles
+
+get_profile() {
+	busctl get-property "$BUS" "$OBJ" "$BUS" ActiveProfile |
+		awk '{ gsub(/"/, "", $2); print $2 }'
+}
+
+set_profile() {
+	case $1 in
+	power-saver | balanced | performance) ;;
+	*)
+		echo "powerprofile: unknown profile: $1" >&2
+		exit 2
+		;;
+	esac
+	if busctl set-property "$BUS" "$OBJ" "$BUS" ActiveProfile s "$1"; then
+		notify-send -a powerprofile "Power profile" "$1 ($(tuned_profile))" || true
+		# refresh the tooltip of custom/battery (its "signal" in waybar)
+		pkill -RTMIN+9 -x waybar
+	else
+		notify-send -u critical -a powerprofile "Power profile" "Could not set $1" || true
+		exit 1
+	fi
+}
+
+# The TuneD profile actually in use, e.g. "balanced-battery"
+tuned_profile() {
+	tuned-adm active 2>/dev/null | sed -n 's/^Current active profile: //p'
+}
+
+case ${1:-get} in
+get) get_profile ;;
+set)
+	[ $# -eq 2 ] || { echo "usage: powerprofile set power-saver|balanced|performance" >&2; exit 2; }
+	set_profile "$2"
+	;;
+*)
+	echo "usage: powerprofile [get | set PROFILE]" >&2
+	exit 2
+	;;
+esac
