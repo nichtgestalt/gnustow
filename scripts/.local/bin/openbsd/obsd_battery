@@ -1,0 +1,8 @@
+#!/bin/sh
+# battery icon and charge; prints nothing without a battery
+[ "$(apm -b)" = 4 ] && exit 0
+[ "$(apm -b)" = 255 ] && exit 0
+p=$(apm -l)
+if [ "$p" -ge 80 ]; then i=; elif [ "$p" -ge 60 ]; then i=
+elif [ "$p" -ge 40 ]; then i=; elif [ "$p" -ge 20 ]; then i=; else i=; fi
+echo "$i $p%"

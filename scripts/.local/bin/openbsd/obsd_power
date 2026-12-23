@@ -1,0 +1,8 @@
+#!/bin/sh
+# power menu; doas.conf allows shutdown without a password
+case $(printf '%s\n' Suspend "Quit bspwm" Reboot "Power off" | rofi -dmenu -i -p Power) in
+	Suspend) zzz ;;
+	"Quit bspwm") bspc quit ;;
+	Reboot) doas /sbin/shutdown -r now ;;
+	"Power off") doas /sbin/shutdown -p now ;;
+esac

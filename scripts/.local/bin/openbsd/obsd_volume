@@ -1,0 +1,5 @@
+#!/bin/sh
+# volume from sndio; prints nothing without a sound device
+v=$(sndioctl -n output.level 2>/dev/null) || exit 0
+if [ "$(sndioctl -n output.mute 2>/dev/null)" = 1 ]; then echo 󰝟; exit 0; fi
+echo "$v" | awk '{ p = int($1 * 100 + 0.5); print (p > 66 ? "󰕾" : p > 33 ? "󰖀" : "󰕿"), p "%" }'

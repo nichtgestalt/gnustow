@@ -1,0 +1,5 @@
+#!/bin/sh
+# (re)start the bar
+pkill -x polybar
+while pgrep -x polybar >/dev/null; do sleep 0.2; done
+exec polybar -q -c "$HOME/.config/polybar/config.ini" main

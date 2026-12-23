@@ -1,0 +1,5 @@
+#!/bin/sh
+# print the layout of the focused desktop whenever it changes
+show() { bspc query -T -d | jq -r 'if .layout == "monocle" then "Monocle" else "Tile" end'; }
+show
+bspc subscribe desktop_layout desktop_focus | while read -r _; do show; done
