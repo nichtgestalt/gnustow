@@ -4,7 +4,7 @@
 # |   <\__ \ | | | | | (__
 # |_|\_\___/_| |_|_|  \___|
 #
-# ksh version of ~/.bashrc for OpenBSD ksh and oksh (Linux)
+# ksh version of ~/.bashrc for OpenBSD ksh, oksh and ksh93
 # ksh reads it through $ENV: export ENV=$HOME/.kshrc in ~/.profile, or
 # ENV=$HOME/.kshrc oksh
 
@@ -50,15 +50,37 @@ else
 fi
 
 # prompt
-PS1='\[\033[1;90m\][\[\033[1;94m\] \W \[\033[1;90m\]]\[\033[m\] \$\[\033[m\] '
+case $KSH_VERSION in
+*'PD KSH'*)	# OpenBSD ksh, oksh
+	PS1='\[\033[1;90m\][\[\033[1;94m\] \W \[\033[1;90m\]]\[\033[m\] \$\[\033[m\] '
+	;;
+*)	# ksh93 has no \W and no \[ \], but expands commands in PS1
+	_dir()
+	{
+		case $PWD in
+		"$HOME")	echo '~' ;;
+		/)		echo / ;;
+		*)		echo "${PWD##*/}" ;;
+		esac
+	}
+	_e=$(printf '\033')
+	PS1="$_e[1;90m[$_e[1;94m \$(_dir) $_e[1;90m]$_e[m \$$_e[m "
+	unset _e
+	;;
+esac
 
-# history (ksh keeps none without a file)
-HISTFILE=$HOME/.ksh_history
+# history (OpenBSD ksh keeps none without a file; ksh93 has its own format)
+case $KSH_VERSION in
+*'PD KSH'*)	HISTFILE=$HOME/.ksh_history ;;
+*)		HISTFILE=$HOME/.sh_history ;;
+esac
 HISTSIZE=1000
 
 # vi mode; Ctrl-L clears the screen by itself, Tab completes
 set -o vi
-set -o vi-tabcomplete
+case $KSH_VERSION in
+*'PD KSH'*)	set -o vi-tabcomplete ;;
+esac
 
 # ksh has no key macros in insert mode, so Ctrl-T for tmux becomes: Esc @ t
 alias _t='Itmux
