@@ -55,6 +55,7 @@ window#waybar {
 #custom-mango_layout,
 #custom-mpv,
 #clock,
+#custom-nas,
 #custom-battery,
 #custom-power,
 #custom-nightlight,
@@ -64,6 +65,15 @@ window#waybar {
 
 #custom-mpv.paused {
 	color: #767676;
+}
+
+#custom-nas.disconnected {
+	color: #767676;
+}
+
+/* mounted, but the server does not answer */
+#custom-nas.stale {
+	color: #e74856;
 }
 
 #custom-battery {

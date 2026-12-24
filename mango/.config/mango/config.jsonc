@@ -8,7 +8,7 @@
 
 	"modules-left": ["ext/workspaces","custom/mango_layout","custom/mpv"],
 	"modules-center": ["clock"],
-	"modules-right": ["custom/battery","pulseaudio","custom/nightlight", "custom/power"],
+	"modules-right": ["custom/nas","custom/battery","pulseaudio","custom/nightlight", "custom/power"],
 
 	// mango
 	"ext/workspaces": {
@@ -71,6 +71,18 @@
 		
 	},
 	
+	// NAS: left click connects, right click opens, middle click syncs with Nextcloud
+	// hidden without ~/.config/nas.conf, see ~/.local/bin/nas
+	"custom/nas": {
+		"exec": "bash ~/.local/bin/nas status",
+		"return-type": "json",
+		"interval": 30,
+		"signal": 10,
+		"on-click": "bash ~/.local/bin/nas toggle",
+		"on-click-right": "bash ~/.local/bin/nas open",
+		"on-click-middle": "bash ~/.local/bin/ncsync"
+	},
+
 	// Battery
 	// built-in "battery" cannot show the power profile, see ~/.local/bin/batbar
 	"custom/battery": {

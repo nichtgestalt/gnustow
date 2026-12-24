@@ -1,0 +1,10 @@
+[Unit]
+Description=Sync with Nextcloud after every local change
+
+[Service]
+ExecStart=/bin/bash %h/.local/bin/ncsync --watch
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=default.target

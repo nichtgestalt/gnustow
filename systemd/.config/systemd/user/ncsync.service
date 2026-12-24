@@ -1,0 +1,6 @@
+[Unit]
+Description=Sync with Nextcloud
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/.local/bin/ncsync --quiet

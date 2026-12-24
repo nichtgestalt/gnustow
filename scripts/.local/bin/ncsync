@@ -1,0 +1,181 @@
+#!/bin/bash
+# ncsync - keep local folders in sync with Nextcloud
+#
+#   ncsync           sync now, ask for the password if needed
+#   ncsync --quiet   for the timer: never asks, reports problems only once
+#                    (a notification appears only if something was transferred)
+#   ncsync --watch   sync a moment after every local change (service ncsync-watch)
+#   ncsync --forget  remove the saved access from the keyring
+#
+# Uses nextcloudcmd (Fedora: nextcloud-client). The Nextcloud password is
+# used once to get an app password, only that one is saved. It can be revoked
+# in Nextcloud: Settings > Security > "ncsync".
+#
+# Settings are private and not part of the dotfiles: ~/.config/nas.conf
+#   NC_URL=https://server.example.ts.net
+#   NC_LOGIN=me              optional
+#   NC_FOLDERS=(             folder in Nextcloud:local folder
+#       "/Notes:$HOME/Dokumente/Notizen"
+#   )
+
+set -u
+
+conf=${NAS_CONF:-$HOME/.config/nas.conf}
+NC_URL='' NC_LOGIN=$USER NC_FOLDERS=()
+# shellcheck source=/dev/null
+[ -r "$conf" ] && . "$conf"
+NC_URL=${NC_URL%/}
+
+secret=(service ncsync url "$NC_URL" user "$NC_LOGIN")
+state=${XDG_STATE_HOME:-$HOME/.local/state}/ncsync
+quiet='' watch=''
+mkdir -p "$state"
+
+# replaces the previous message of ncsync instead of piling up
+popup() { notify-send -a ncsync -h string:x-canonical-private-synchronous:ncsync "$@"; }
+
+# result TEXT [ok|error|offline]: tooltip line in waybar and notification
+#   without a second argument there was nothing to do: only shown on a click
+result() {
+	local old=''
+	read -r old 2>/dev/null <"$state/last" || :
+	printf '%s\n' "$1" >"$state/last"
+	pkill -RTMIN+10 -x waybar
+	echo "ncsync: $1"
+	case ${2:-} in
+	ok) popup "Nextcloud" "Synced successfully: $changes change$([ "$changes" = 1 ] || echo s)" ;;
+	error | offline)
+		# The timer reports a problem once and stays silent on the road.
+		# After a change by hand every failure is reported.
+		if [ "$quiet" = timer ]; then
+			[ "$2" = offline ] || [ "$old" = "$1" ] && return
+		fi
+		popup -u critical "Nextcloud" "Sync failed: $1"
+		;;
+	*) [ -n "$quiet" ] || popup "Nextcloud" "Everything up to date" ;;
+	esac
+}
+
+# curl with the login on stdin, so it never shows up in the process list
+nc_curl() {
+	local pw=${1//\\/\\\\}
+	pw=${pw//\"/\\\"}
+	shift
+	printf 'user = "%s:%s"\n' "$NC_LOGIN" "$pw" |
+		curl -s --max-time 20 -K - -A ncsync -H 'OCS-APIRequest: true' "$@"
+}
+
+# check PASSWORD [FOLDER]: HTTP status, 207 means it is there
+check() {
+	local path
+	path=$(jq -rn --arg p "$NC_LOGIN${2:-/}" '$p | split("/") | map(@uri) | join("/")')
+	nc_curl "$1" -o /dev/null -w '%{http_code}' -X PROPFIND -H 'Depth: 0' \
+		"$NC_URL/remote.php/dav/files/$path"
+}
+
+ask_login() {
+	local pw token hint="Nextcloud password ..."
+	for _ in 1 2 3; do
+		pw=$(rofi -dmenu -password -theme wofi-breeze-prompt -p 󰅟 \
+			-theme-str "entry { placeholder: \"$hint\"; }" </dev/null) || return 1
+		[ -n "$pw" ] || return 1
+		if [ "$(check "$pw")" = 207 ]; then
+			token=$(nc_curl "$pw" "$NC_URL/ocs/v2.php/core/getapppassword?format=json" |
+				jq -r '.ocs.data.apppassword // empty' 2>/dev/null)
+			# empty if an app password was typed in: keep that one
+			password=${token:-$pw}
+			printf '%s' "$password" |
+				secret-tool store --label="Nextcloud sync" "${secret[@]}"
+			return
+		fi
+		hint="Wrong password, try again ..."
+	done
+	return 1
+}
+
+case ${1:-} in
+'') ;;
+--quiet) quiet=timer ;;
+--changed) quiet=change ;; # internal, used by --watch
+--watch) watch=1 ;;
+--forget) secret-tool clear "${secret[@]}"; exit ;;
+*) sed -n '4,8s/^# *//p' "$0" >&2; exit 2 ;;
+esac
+
+[ -n "$NC_URL" ] || { echo "ncsync: NC_URL is not set in $conf" >&2; exit 1; }
+[ ${#NC_FOLDERS[@]} -gt 0 ] || { echo "ncsync: NC_FOLDERS is empty in $conf" >&2; exit 1; }
+
+# Hidden files (also the database of nextcloudcmd) and editor backups do not
+# count. A burst of changes is collected until 2 seconds of silence. What a
+# sync downloads triggers one more run, which then finds nothing to do.
+watch_folders() {
+	local dirs=() pair
+	for pair in "${NC_FOLDERS[@]}"; do
+		[ -d "${pair#*:}" ] && dirs+=("${pair#*:}")
+	done
+	[ ${#dirs[@]} -gt 0 ] || { echo "ncsync: nothing to watch before the first sync" >&2; return 1; }
+	inotifywait -mrq --exclude '(/\.[^/]*|~)$' --format x \
+		-e close_write -e create -e delete -e moved_to -e moved_from "${dirs[@]}" |
+		while read -r _; do
+			while read -r -t 2 _; do :; done
+			bash "$0" --changed </dev/null
+		done
+}
+[ -n "$watch" ] && { watch_folders; exit 1; }
+
+# From the timer or the watcher: wait for a running sync, it may have missed
+# the newest change.
+exec 9>"$state/lock"
+if [ -n "$quiet" ]; then flock -w 300 9 || exit 0; else flock -n 9 || exit 0; fi
+
+password=$(secret-tool lookup "${secret[@]}" 2>/dev/null)
+[ -z "$password" ] && [ -n "$quiet" ] && exit 0 # not set up yet
+command -v nextcloudcmd >/dev/null || { result "nextcloudcmd is not installed" error; exit 1; }
+if [ -z "$password" ]; then
+	ask_login || exit 1
+fi
+
+code=$(check "$password")
+if [ "$code" = 401 ]; then
+	[ -n "$quiet" ] && { result "login rejected, click to sign in again" error; exit 1; }
+	ask_login || exit 1
+	code=$(check "$password")
+fi
+case $code in
+207) ;;
+000) result "server not reachable" offline; exit 1 ;;
+*) result "server error $code, nothing synced" error; exit 1 ;;
+esac
+
+: >"$state/log"
+failed='' conflicts=0
+for pair in "${NC_FOLDERS[@]}"; do
+	remote=${pair%%:*} dir=${pair#*:}
+	# Never sync against a missing folder: that would delete the local files.
+	if [ "$(check "$password" "$remote")" != 207 ]; then
+		echo "$remote: not found on the server, skipped" >>"$state/log"
+		failed="$failed $remote"
+		continue
+	fi
+	mkdir -p "$dir"
+	NC_USER=$NC_LOGIN NC_PASSWORD=$password QT_QPA_PLATFORM=offscreen QT_LOGGING_TO_CONSOLE=1 \
+		timeout 1800 nextcloudcmd --non-interactive --path "$remote" \
+		"$dir" "$NC_URL" >>"$state/log" 2>&1 || failed="$failed $remote"
+	# Edited in two places at once: Nextcloud keeps both versions.
+	n=$(find "$dir" -name '*conflicted copy*' | wc -l)
+	conflicts=$((conflicts + n))
+done
+
+# files and folders transferred or deleted, in both directions
+changes=$(grep -c 'Completed propagation of .*Success' "$state/log")
+
+if [ -n "$failed" ]; then
+	result "folder$failed, see $state/log" error
+	exit 1
+elif [ "$conflicts" -gt 0 ]; then
+	result "conflicted copies to check: $conflicts" error
+elif [ "$changes" -gt 0 ]; then
+	result "synced $(date +%H:%M)" ok
+else
+	result "synced $(date +%H:%M)"
+fi
