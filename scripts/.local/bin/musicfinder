@@ -9,12 +9,15 @@
 #   musicfinder --wallpaper-off    stop the live wallpaper, restore swaybg
 #
 # Directories can be overridden with MUSICFINDER_MUSIC_DIR and
-# MUSICFINDER_WALLPAPER_DIR.
+# MUSICFINDER_WALLPAPER_DIR, the crossfade of --playlist (seconds, 0 = off)
+# with MUSICFINDER_CROSSFADE.
 
 set -eu
 
 music_dir=${MUSICFINDER_MUSIC_DIR:-"$HOME/Musik"}
 wallpaper_dir=${MUSICFINDER_WALLPAPER_DIR:-"$HOME/Videos/livewallpaper"}
+crossfade=${MUSICFINDER_CROSSFADE:-6}
+crossfade_script="${XDG_CONFIG_HOME:-$HOME/.config}/mpv/crossfade.lua"
 static_wallpaper="$HOME/.config/mango/wallpaper.png"
 
 # The IPC socket tags our own mpv instance, so only that one gets stopped
@@ -84,11 +87,12 @@ stop_music() {
 }
 
 # Play the prepared playlist file in the background
+# Arguments are passed on to mpv
 play_playlist() {
     [ -s "$playlist" ] || die "no audio files found"
     stop_music
     setsid -f mpv --no-terminal --no-video --input-ipc-server="$socket" \
-        --playlist="$playlist" >/dev/null 2>&1
+        --playlist="$playlist" "$@" >/dev/null 2>&1
 }
 
 media_dir() {
@@ -115,7 +119,13 @@ playlist() {
         printf '%s\n' "$file"
         list_audio "$music_dir" | grep -vxF -- "$file" | shuf
     } >"$playlist"
-    play_playlist
+
+    # Blend the tracks into each other; albums keep their own transitions
+    if [ "$crossfade" != 0 ] && [ -f "$crossfade_script" ]; then
+        play_playlist --script="$crossfade_script" --script-opts="crossfade-seconds=$crossfade"
+    else
+        play_playlist
+    fi
 }
 
 live_wallpaper() {
