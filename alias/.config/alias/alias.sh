@@ -59,7 +59,6 @@ alias aww='cd $HOME/media/office/awk && ls -1'
 alias cc='cd $HOME/projects/exercise/ && ls -1'
 alias off='cd $HOME/media/office && ls -1'
 alias pt='cd $HOME/physiotherapy/ && ls -1'
-alias nas='cd /mnt/nas/ && ls -1'
 alias themes='ls $HOME/.config/alacritty/themes/ | fzf | xargs -I{} vis $HOME/.config/alacritty/themes/{}'
 
 # office
