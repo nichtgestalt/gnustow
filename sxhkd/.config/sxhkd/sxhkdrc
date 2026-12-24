@@ -13,6 +13,8 @@ super + m
 	~/.local/bin/musicfinder --playlist
 super + shift + m
 	~/.local/bin/musicfinder --media-dir
+super + k
+	~/.local/bin/ketolog
 
 # reload: bspwm and sxhkd, bar
 alt + shift + r

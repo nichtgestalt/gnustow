@@ -1,0 +1,554 @@
+#!/usr/bin/env python3
+"""ketolog - log blood glucose and ketones, show the ketosis level (GKI)
+
+Usage:
+  ketolog [--fzf]                      type a reading, or open list / diagram
+  ketolog [--fzf] list                 all readings, newest first
+  ketolog [--fzf] tui                  diagram in the terminal
+  ketolog add GLUCOSE KETONES [NOTE]   add a reading without a menu
+          [-c CONTEXT] [-t 'YYYY-MM-DD HH:MM']
+  ketolog edit                         open the data files in $EDITOR
+
+The menus use rofi. With --fzf they use fzf in the terminal (Termux, tty); this
+is also the case if rofi is not installed or no graphical session is running.
+
+Values are in mmol/L. GKI = glucose / ketones; the lower, the deeper the
+ketosis. Contexts: fasting, before-meal, after-meal, after-exercise, -
+
+Data: ~/.local/share/ketolog/ (or $KETOLOG_DIR). Every device writes its own
+file, log-DEVICE.tsv, and shows the readings of all of them, so the folder can
+be synchronised (e.g. with Syncthing). DEVICE is "phone" in Termux, otherwise
+"computer"; $KETOLOG_DEVICE sets another name. One reading per line, tab
+separated: date and time, glucose, ketones, GKI, context, note. The GKI is
+calculated again when a file is read, so lines can be edited by hand.
+"""
+
+import argparse
+import curses
+import html
+import os
+import re
+import shutil
+import subprocess
+import sys
+from collections import namedtuple
+from datetime import datetime, timedelta
+from pathlib import Path
+
+DIR = Path(os.environ.get("KETOLOG_DIR") or
+           Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "ketolog")
+DEVICE = os.environ.get("KETOLOG_DEVICE") or (
+    "phone" if "com.termux" in os.environ.get("PREFIX", "") else "computer")
+DATA = DIR / f"log-{DEVICE}.tsv"
+HEADER = "# time\tglucose\tketones\tgki\tcontext\tnote\n"
+CONTEXTS = ["fasting", "before-meal", "after-meal", "after-exercise", "-"]
+# upper limit of the GKI, name (the usual levels, also used by Keto-Mojo)
+LEVELS = [(3, "deep"), (6, "moderate"), (9, "low"), (float("inf"), "none")]
+
+Reading = namedtuple("Reading", "time glucose ketones context note")
+
+
+def gki(r):
+    return r.glucose / r.ketones if r.ketones > 0 else float("inf")
+
+
+def level(value):
+    return next(name for limit, name in LEVELS if value < limit or limit == float("inf"))
+
+
+def gki_text(value):
+    return "-" if value == float("inf") else f"{value:.1f}"
+
+
+# ------------------------------------------------------------------- data
+
+def check(glucose, ketones):
+    """Refuse values that can only be typing errors."""
+    if not 1.5 <= glucose <= 30:
+        raise ValueError(f"Glucose {glucose:g} mmol/L is not plausible.")
+    if not 0 <= ketones <= 10:
+        raise ValueError(f"Ketones {ketones:g} mmol/L are not plausible.")
+
+
+def parse_values(text):
+    """'4.4 0.7 some note' -> (4.4, 0.7, 'some note'); a comma works as well"""
+    m = re.match(r"\s*(\d+(?:[.,]\d+)?)[\s/;]+(\d+(?:[.,]\d+)?)(?:\s+(.*))?$", text)
+    if not m:
+        raise ValueError("Type glucose and ketones, e.g.  4.4 0.7")
+    glucose, ketones = (float(v.replace(",", ".")) for v in m.group(1, 2))
+    check(glucose, ketones)
+    return glucose, ketones, (m.group(3) or "").strip()
+
+
+def files():
+    return sorted(DIR.glob("log*.tsv"))
+
+
+def load():
+    """All readings in order of time, and the unreadable lines (file:number)."""
+    readings, bad = set(), []       # a set: copies made by a sync count once
+    for path in files():
+        for n, line in enumerate(path.read_text().splitlines(), 1):
+            if not line.strip() or line.startswith("#"):
+                continue
+            f = line.split("\t") + ["", ""]
+            try:
+                readings.add(Reading(datetime.strptime(f[0].strip(), "%Y-%m-%d %H:%M"),
+                                     float(f[1].replace(",", ".")),
+                                     float(f[2].replace(",", ".")),
+                                     f[4].strip() or "-", f[5].strip()))
+            except (ValueError, IndexError):
+                bad.append(f"{path.name}:{n}")
+    return sorted(readings), bad
+
+
+def edit():
+    """Command that opens the data files."""
+    return [*os.environ.get("EDITOR", "vi").split(), *map(str, files() or [DATA])]
+
+
+def save(r):
+    DATA.parent.mkdir(parents=True, exist_ok=True)
+    if not DATA.exists():
+        DATA.touch(mode=0o600)
+        DATA.write_text(HEADER)
+    text = DATA.read_text()
+    with DATA.open("a") as f:
+        if text and not text.endswith("\n"):
+            f.write("\n")
+        f.write(f"{r.time:%Y-%m-%d %H:%M}\t{r.glucose:g}\t{r.ketones:g}\t"
+                f"{gki_text(gki(r))}\t{r.context}\t{' '.join(r.note.split())}\n")
+
+
+def summary(r, readings):
+    """Result of a reading and the change since the last one in this context."""
+    text = f"GKI {gki_text(gki(r))}, {level(gki(r))} ketosis"
+    if level(gki(r)) == "none":
+        text = f"GKI {gki_text(gki(r))}, no ketosis"
+    before = [x for x in readings if x.context == r.context and x.time < r.time]
+    if before and r.context != "-":
+        b = before[-1]
+        text += (f"\nGlucose {r.glucose - b.glucose:+.1f}, ketones {r.ketones - b.ketones:+.1f}"
+                 f" since {b.time:%d.%m.} ({r.context})")
+    return text
+
+
+# ------------------------------------------------------------------ menus
+
+def graphical():
+    return bool(os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY"))
+
+
+class Rofi:
+    colours = {"deep": '<span foreground="#3daee9">%s</span>',
+               "moderate": '<span foreground="#27ae60">%s</span>'}
+    escape = staticmethod(html.escape)
+
+    def _run(self, prompt, lines, *args):
+        p = subprocess.run(["rofi", "-dmenu", "-i", "-p", prompt, *args],
+                           input="\n".join(lines), text=True, stdout=subprocess.PIPE)
+        return p.stdout.rstrip("\n") if p.returncode == 0 else None
+
+    def ask(self, prompt, message, lines):
+        """Free text or one of the lines"""
+        return self._run(prompt, lines, "-theme-str",
+                         "mainbox { children: [ inputbar, message, listview ]; }"
+                         " message { padding: 6px 10px; }", "-mesg", html.escape(message))
+
+    def choose(self, prompt, lines):
+        return self._run(prompt, lines, "-no-custom")
+
+    def show(self, prompt, lines):
+        self._run(prompt, lines, "-markup-rows", "-theme-str",
+                  'window { width: 60%; } element-text { font: "Hack Nerd Font 12"; }')
+
+    def tell(self, title, text):
+        if shutil.which("notify-send"):
+            subprocess.run(["notify-send", "-a", "ketolog", title, text])
+        else:
+            print(f"{title}\n{text}")
+
+    def diagram(self):
+        os.execvp("kitty", ["kitty", "--title", "ketolog", sys.argv[0], "tui"])
+
+
+class Fzf:
+    colours = {"deep": "\033[36m%s\033[0m", "moderate": "\033[32m%s\033[0m"}
+    escape = staticmethod(str)
+
+    def _run(self, prompt, lines, *args):
+        # fzf draws on the terminal through stderr
+        p = subprocess.run(["fzf", "--layout=reverse", "--info=hidden",
+                            f"--prompt={prompt}> ", *args],
+                           input="\n".join(lines), text=True, stdout=subprocess.PIPE)
+        return p.returncode, p.stdout.splitlines()
+
+    def ask(self, prompt, message, lines):
+        code, out = self._run(prompt, lines, "--print-query", "--height=10",
+                              f"--header={message}")
+        if code not in (0, 1) or not out:
+            return None
+        # out: the typed text, then the chosen line. Numbers always count as
+        # typed: after quick typing fzf may still have a line selected
+        return out[0] if out[0][:1].isdigit() else out[-1]
+
+    def choose(self, prompt, lines):
+        code, out = self._run(prompt, lines, "--height=10")
+        return out[0] if code == 0 and out else None
+
+    def show(self, prompt, lines):
+        self._run(prompt, lines, "--ansi", "--no-sort")
+
+    def tell(self, title, text):
+        print(f"{title}\n{text}")
+
+    def diagram(self):
+        run_tui(lambda: self)
+
+
+def pick_menu(fzf):
+    if not fzf and graphical() and shutil.which("rofi"):
+        return Rofi()
+    if shutil.which("fzf"):
+        return Fzf()
+    sys.exit("ketolog: the menus need fzf (or rofi in a graphical session); "
+             "without them use: ketolog add 4.4 0.7")
+
+
+def add_reading(menu, others=("Diagram", "List")):
+    message = "Glucose and ketones, e.g. 4.4 0.7\n(a note may follow)"
+    while True:
+        text = menu.ask("Keto", message, others)
+        if not text:
+            return
+        if text == "Diagram":
+            return menu.diagram()
+        if text == "List":
+            return show_list(menu)
+        try:
+            glucose, ketones, note = parse_values(text)
+            break
+        except ValueError as e:
+            message = f"{e}\n(typed: {text})"
+    context = menu.choose("Situation", CONTEXTS[:-1] + ["not specified"])
+    if context is None:
+        return      # Escape: nothing is saved
+    if context not in CONTEXTS:
+        context = "-"
+    r = Reading(datetime.now().replace(second=0, microsecond=0), glucose, ketones, context, note)
+    save(r)
+    menu.tell("Reading saved", summary(r, load()[0]))
+
+
+def show_list(menu):
+    lines = []
+    for r in reversed(load()[0]):
+        name = level(gki(r))
+        line = menu.escape(f"{r.time:%Y-%m-%d %H:%M}  {r.glucose:4.1f}  {r.ketones:4.1f}  "
+                           f"GKI {gki_text(gki(r)):>5}  {name:<8}  {r.context}  {r.note}")
+        lines.append(menu.colours.get(name, "%s") % line)
+    menu.show("Readings", lines or ["No readings yet"])
+
+
+# --------------------------------------------------------------- terminal
+
+RANGES = [("7 days", 7), ("30 days", 30), ("90 days", 90), ("all", None)]
+DOTS = ((0x01, 0x02, 0x04, 0x40), (0x08, 0x10, 0x20, 0x80))   # braille, [x][y]
+RED, GREEN, YELLOW, BLUE, MAGENTA, CYAN = 1, 2, 3, 4, 5, 6
+LEVEL_COLOUR = {"deep": CYAN, "moderate": GREEN, "low": YELLOW, "none": RED}
+SHADED = 10     # added to a colour pair: the same colour on the day marker
+
+
+class Tui:
+    def __init__(self, screen, menu):
+        self.s = screen
+        self.menu = menu    # function that returns the menu for new readings
+        # the Linux console has no braille and no round corners in its font
+        self.plain = os.environ.get("TERM") == "linux"
+        curses.curs_set(0)
+        curses.use_default_colors()
+        rich = curses.COLORS >= 256
+        shade = 238 if rich else curses.COLOR_WHITE
+        curses.init_pair(SHADED, -1 if rich else curses.COLOR_BLACK, shade)
+        for c in range(1, 7):
+            curses.init_pair(c, c, -1)
+            curses.init_pair(SHADED + c, c, shade)
+        curses.mousemask(curses.BUTTON1_PRESSED | curses.BUTTON1_CLICKED |
+                         curses.BUTTON4_PRESSED | getattr(curses, "BUTTON5_PRESSED", 0))
+        curses.mouseinterval(0)
+        screen.timeout(1000)
+        self.range = 1
+        self.sel = 0        # index in self.rows (newest first)
+        self.top = 0
+        self.stamp = None
+        self.reload()
+
+    def reload(self):
+        stamp = [(p, p.stat().st_mtime_ns) for p in files()]
+        if stamp == self.stamp:
+            return
+        self.stamp = stamp
+        old = self.rows[self.sel] if getattr(self, "rows", None) and self.sel else None
+        readings, self.bad = load()
+        self.rows = readings[::-1]
+        self.sel = self.rows.index(old) if old in self.rows else 0
+
+    def put(self, y, x, text, attr=0):
+        h, w = self.s.getmaxyx()
+        if 0 <= y < h and 0 <= x < w:
+            try:
+                self.s.addnstr(y, x, text, w - x, attr)
+            except curses.error:
+                pass        # the last cell of the screen cannot be written
+
+    def box(self, y, x, h, w, title, colour=0):
+        dim = curses.A_DIM
+        a, b, c, d = "┌┐└┘" if self.plain else "╭╮╰╯"
+        self.put(y, x, a + "─" * (w - 2) + b, dim)
+        for i in range(1, h - 1):
+            self.put(y + i, x, "│", dim)
+            self.put(y + i, x + w - 1, "│", dim)
+        self.put(y + h - 1, x, c + "─" * (w - 2) + d, dim)
+        self.put(y, x + 2, f" {title} ", curses.color_pair(colour) | curses.A_BOLD)
+
+    def window(self):
+        """Start and end of the time axis; always contains the selected day."""
+        first, last = self.rows[-1].time, self.rows[0].time
+        midnight = {"hour": 0, "minute": 0}
+        end = last.replace(**midnight) + timedelta(days=1)
+        days = RANGES[self.range][1]
+        if days is None:
+            start = first.replace(**midnight)
+        else:
+            selected = self.rows[self.sel].time
+            while selected < end - timedelta(days=days):
+                end -= timedelta(days=max(days // 2, 1))
+            start = end - timedelta(days=days)
+        return start, end
+
+    def chart(self, y, x, h, w, title, colour, value, low, high, limits=(), by_level=False):
+        sel = self.rows[self.sel]
+        self.box(y, x, h, w, title, colour)
+        current = value(sel)
+        shown = gki_text(current)
+        text = f" {sel.time:%d.%m. %H:%M}  {shown} "
+        if by_level:
+            text = f" {level(current)} ketosis {text}".replace("none ketosis", "no ketosis")
+        paint = LEVEL_COLOUR[level(current)] if by_level else colour
+        if len(text) + len(title) + 8 < w:
+            self.put(y, x + w - len(text) - 2, text, curses.color_pair(paint) | curses.A_BOLD)
+
+        cx, cy, cw, ch = x + 7, y + 1, w - 9, h - 3     # plot area in cells
+        if cw < 10 or ch < 2:
+            return
+        start, end = self.window()
+        span = (end - start).total_seconds()
+
+        def column(t):
+            return min(int((t - start).total_seconds() / span * cw * 2), cw * 2 - 1)
+
+        def row(v):
+            v = min(max(v, low), high)
+            return round((high - v) / (high - low) * (ch * 4 - 1))
+
+        # the selected day as a shaded band
+        day = sel.time.replace(hour=0, minute=0)
+        band = range(max(column(day), 0) // 2, column(day + timedelta(days=1) -
+                                                      timedelta(minutes=1)) // 2 + 1)
+        def shade(cell, pair):
+            return curses.color_pair(pair + SHADED if cell in band else pair)
+
+        for r in range(ch):
+            for c in band:
+                self.put(cy + r, cx + c, " ", curses.color_pair(SHADED))
+        # y axis: limits as dotted lines, otherwise bottom, middle and top
+        for v in limits or (low, (low + high) / 2, high):
+            r = row(v) // 4
+            self.put(cy + r, x + 2, f"{v:4.1f}", curses.A_DIM)
+            if limits:
+                for c in range(0, cw, 2):
+                    self.put(cy + r, cx + c, "·", shade(c, 0) | curses.A_DIM)
+        # x axis
+        step = max(1, -(-int(span // 86400) * 9 // cw))
+        d = start
+        while d < end:
+            c = column(d) // 2
+            if c + 6 <= cw:
+                marked = d.date() == sel.time.date()
+                self.put(cy + ch, cx + c, f"{d:%d.%m.}", curses.A_BOLD if marked else curses.A_DIM)
+            d += timedelta(days=step)
+
+        # the curve: lines between the readings in braille dots
+        points = [(column(r.time), row(value(r)), value(r), r)
+                  for r in reversed(self.rows) if start <= r.time < end]
+        cells = {}
+        for (x0, y0, *_), (x1, y1, *_) in zip(points, points[1:]):
+            n = max(abs(x1 - x0), abs(y1 - y0), 1)
+            for i in range(n + 1):
+                px, py = round(x0 + (x1 - x0) * i / n), round(y0 + (y1 - y0) * i / n)
+                key = (py // 4, px // 2)
+                cells[key] = cells.get(key, 0) | DOTS[px % 2][py % 4]
+        for (r, c), dots in cells.items():
+            if by_level:
+                v = high - (r * 4 + 1.5) / (ch * 4 - 1) * (high - low)
+                paint = LEVEL_COLOUR[level(v)]
+            else:
+                paint = colour
+            self.put(cy + r, cx + c, "·" if self.plain else chr(0x2800 + dots), shade(c, paint))
+        for px, py, v, r in sorted(points, key=lambda p: p[3] is sel):
+            paint = LEVEL_COLOUR[level(v)] if by_level else colour
+            self.put(cy + py // 4, cx + px // 2, ("O" if self.plain else "◉") if r is sel
+                     else ("*" if self.plain else "•"),
+                     shade(px // 2, paint) | curses.A_BOLD)
+
+    def list(self, y, x, h, w):
+        self.box(y, x, h, w, f"Readings {self.sel + 1}/{len(self.rows)}")
+        dates = 14 if w >= 37 else 13      # with the year if there is room
+        self.put(y + 1, x + 2, f"{'date':<{dates}}{'gluc':>5}{'ket':>5}{'GKI':>6}", curses.A_DIM)
+        n = h - 6       # the last lines show context and note
+        self.top = min(max(self.top, self.sel - n + 1), self.sel)
+        self.list_area = (y + 2, x, n, w)
+        for i, r in enumerate(self.rows[self.top:self.top + n]):
+            line = f"{r.time:%d.%m.%y %H:%M}" if w >= 37 else f"{r.time:%d.%m. %H:%M}"
+            line = f"{line:<{dates}}{r.glucose:5.1f}{r.ketones:5.1f}"
+            colour = curses.color_pair(LEVEL_COLOUR[level(gki(r))])
+            selected = curses.A_REVERSE if self.top + i == self.sel else 0
+            self.put(y + 2 + i, x + 2, line, selected)
+            self.put(y + 2 + i, x + 2 + len(line), f"{gki_text(gki(r)):>6}", colour | selected)
+        sel = self.rows[self.sel]
+        self.put(y + h - 4, x + 1, "─" * (w - 2), curses.A_DIM)
+        self.put(y + h - 3, x + 2, (sel.context if sel.context != "-" else "no situation")[:w - 4],
+                 curses.A_BOLD)
+        self.put(y + h - 2, x + 2, sel.note[:w - 4], curses.A_DIM)
+
+    def draw(self):
+        self.s.erase()
+        h, w = self.s.getmaxyx()
+        wide = w >= 70
+        keys = " ↑↓ select  t range  a add  e edit  q quit" if wide else " t range a add e edit q quit"
+        if not self.rows:
+            self.put(h // 2, 1, "No readings yet. a: add, q: quit")
+        elif h < 14 or w < 36:
+            self.put(0, 0, "Too small (36x14)")
+        else:
+            # wide: charts left, list right; narrow (phone): charts above the list
+            lw, lh = (33, h - 1) if wide else (w, max(8, (h - 1) // 3))
+            cw, ch = (w - lw, h - 1) if wide else (w, h - 1 - lh)
+            glucose = [r.glucose for r in self.rows]
+            ketones = [r.ketones for r in self.rows]
+            charts = [
+                ("Glucose mmol/L", BLUE, lambda r: r.glucose,
+                 min(3, int(min(glucose))), max(7, int(max(glucose)) + 1), (), False),
+                ("Ketones mmol/L", MAGENTA, lambda r: r.ketones,
+                 0, max(2, int(max(ketones)) + 1), (), False),
+                ("GKI", 0, gki, 0, 12, (3, 6, 9), True)]
+            if ch < 14:         # room for one chart: the GKI
+                charts = charts[2:]
+            elif ch < 21:       # room for two
+                charts = charts[:2]
+            top = 0
+            for i, (title, colour, value, low, high, limits, lv) in enumerate(charts):
+                bottom = ch * (i + 1) // len(charts)
+                self.chart(top, 0, bottom - top, cw, title, colour, value, low, high, limits, lv)
+                top = bottom
+            self.list(0 if wide else ch, cw if wide else 0, lh, lw)
+            keys += f"   range: {RANGES[self.range][0]}" if wide else f"  {RANGES[self.range][0]}"
+        if self.bad:
+            keys += f"   unreadable: {', '.join(self.bad)}"
+        self.put(h - 1, 0, keys, curses.A_DIM)
+        self.s.refresh()
+
+    def outside(self, action):
+        """Leave the screen to another program and come back."""
+        curses.endwin()
+        try:
+            action()
+        except OSError as e:
+            input(f"{e}  (Enter)")
+        self.s.clear()
+
+    def run(self):
+        while True:
+            self.reload()
+            self.draw()
+            k = self.s.getch()
+            last = max(len(self.rows) - 1, 0)
+            if k in (ord("q"), 27):
+                return
+            elif k in (curses.KEY_DOWN, ord("j")):
+                self.sel = min(self.sel + 1, last)
+            elif k in (curses.KEY_UP, ord("k")):
+                self.sel = max(self.sel - 1, 0)
+            elif k == curses.KEY_NPAGE:
+                self.sel = min(self.sel + 10, last)
+            elif k == curses.KEY_PPAGE:
+                self.sel = max(self.sel - 10, 0)
+            elif k in (curses.KEY_HOME, ord("g")):
+                self.sel = 0
+            elif k in (curses.KEY_END, ord("G")):
+                self.sel = last
+            elif k == ord("t"):
+                self.range = (self.range + 1) % len(RANGES)
+            elif k == ord("a"):
+                self.sel = 0
+                self.outside(lambda: add_reading(self.menu(), others=()))
+            elif k == ord("e"):
+                self.outside(lambda: subprocess.run(edit()))
+            elif k == curses.KEY_MOUSE and self.rows:
+                try:
+                    _, mx, my, _, button = curses.getmouse()
+                except curses.error:
+                    continue
+                if button & curses.BUTTON4_PRESSED:
+                    self.sel = max(self.sel - 1, 0)
+                elif button & getattr(curses, "BUTTON5_PRESSED", 0):
+                    self.sel = min(self.sel + 1, last)
+                elif hasattr(self, "list_area"):
+                    y, x, n, w = self.list_area
+                    if x <= mx < x + w and y <= my < y + n and self.top + my - y <= last:
+                        self.sel = self.top + my - y
+
+
+def run_tui(menu):
+    """menu: function that returns the menu for new readings"""
+    os.environ.setdefault("ESCDELAY", "25")
+    curses.wrapper(lambda screen: Tui(screen, menu).run())
+
+
+# ------------------------------------------------------------------- main
+
+def main():
+    p = argparse.ArgumentParser(prog="ketolog", description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--fzf", action="store_true", help="menus in the terminal instead of rofi")
+    sub = p.add_subparsers(dest="command")
+    a = sub.add_parser("add")
+    a.add_argument("values", nargs="+", metavar="VALUE")
+    a.add_argument("-c", "--context", choices=CONTEXTS, default="-")
+    a.add_argument("-t", "--time")
+    for name in ("list", "tui", "edit"):
+        sub.add_parser(name)
+    args = p.parse_args()
+
+    if args.command == "add":
+        try:
+            glucose, ketones, note = parse_values(" ".join(args.values))
+            time = (datetime.strptime(args.time, "%Y-%m-%d %H:%M") if args.time
+                    else datetime.now().replace(second=0, microsecond=0))
+        except ValueError as e:
+            sys.exit(f"ketolog: {e}")
+        r = Reading(time, glucose, ketones, args.context, note)
+        save(r)
+        print(summary(r, load()[0]))
+    elif args.command == "list":
+        show_list(pick_menu(args.fzf))
+    elif args.command == "tui":
+        run_tui(lambda: pick_menu(args.fzf))
+    elif args.command == "edit":
+        os.execvp(edit()[0], edit())
+    else:
+        add_reading(pick_menu(args.fzf))
+
+
+if __name__ == "__main__":
+    main()
