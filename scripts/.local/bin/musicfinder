@@ -3,15 +3,18 @@
 #
 # Usage:
 #   musicfinder --media-dir        pick an album folder, play its tracks in order
-#   musicfinder --playlist         pick a track, then the whole collection shuffled
+#   musicfinder --playlist         pick a track, then all songs on this computer shuffled
 #   musicfinder --stop             stop the music started by musicfinder
 #   musicfinder --live-wallpaper   pick a video as animated wallpaper (mpvpaper)
 #   musicfinder --wallpaper-off    stop the live wallpaper, restore swaybg
-#   musicfinder --refresh          read the list of songs on the NAS again
+#   musicfinder --refresh          read the list of songs on the server again
 #
-# The music comes from the NAS while it is mounted (~/NAS, see nas), otherwise
-# from ~/Musik. Listing the NAS takes seconds, so the menu shows the list from
-# last time and reads a new one in the background.
+# The menus show the songs in ~/Musik (tick) and those that are only on the
+# server (cloud). Choosing one of the latter copies it to ~/Musik (see nasget): the
+# song starts as soon as it is there, the rest of its album follows in the
+# background. Of folders above MUSICFINDER_MAX_MB (700) only the song is copied.
+# The NAS does not have to be mounted. The list of the server is the one from
+# last time, a new one is read in the background.
 #
 # Directories can be overridden with MUSICFINDER_MUSIC_DIR and
 # MUSICFINDER_WALLPAPER_DIR, the crossfade of --playlist (seconds, 0 = off)
@@ -19,8 +22,8 @@
 
 set -eu
 
-nas_dir="$HOME/NAS/Music"
-music_dir=${MUSICFINDER_MUSIC_DIR:-}
+music_dir=${MUSICFINDER_MUSIC_DIR:-"$HOME/Musik"}
+max_mb=${MUSICFINDER_MAX_MB:-700}
 wallpaper_dir=${MUSICFINDER_WALLPAPER_DIR:-"$HOME/Videos/livewallpaper"}
 crossfade=${MUSICFINDER_CROSSFADE:-6}
 crossfade_script="${XDG_CONFIG_HOME:-$HOME/.config}/mpv/crossfade.lua"
@@ -30,7 +33,10 @@ static_wallpaper="$HOME/.config/mango/wallpaper.png"
 socket="${XDG_RUNTIME_DIR:-/tmp}/musicfinder.sock"
 cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/musicfinder"
 playlist="$cache_dir/playlist.m3u"
-nas_list="$cache_dir/nas.list"
+server_list="$cache_dir/server.tsv"    # size, tab, path below the music folder
+# In front of the names: on this computer, only on the server
+here='<span foreground="#27ae60">󰄬</span>  '
+cloud='<span foreground="#7f9fb5">󰅟</span>  '
 
 die() {
     printf 'musicfinder: %s\n' "$*" >&2
@@ -42,38 +48,23 @@ usage() {
     exit 1
 }
 
-# timeout: a mounted server that does not answer would block forever
-find_music() {
-    [ -z "$music_dir" ] || return 0
-    if [ -n "$(timeout 3 ls "$nas_dir" 2>/dev/null)" ]; then
-        music_dir=$nas_dir
-    else
-        music_dir="$HOME/Musik"
-    fi
+nasget() {
+    python3 -I "$(dirname "$(readlink -f "$0")")/nasget" "$@"
 }
 
-# Replace the saved list only if the NAS could be read completely
 refresh() {
-    mkdir -p "$cache_dir"
-    new=$(mktemp "$cache_dir/.nas.XXXXXX") || return 1
-    if list_audio "$nas_dir" >"$new" 2>/dev/null && [ -s "$new" ]; then
-        mv -f -- "$new" "$nas_list"
-    else
-        rm -f -- "$new"
-        return 1
-    fi
+    nasget --list
 }
 
-# Print all songs of the collection
+# Print all songs, "L" (local) or "S" (only on the server), size and path below
+# the music folder, separated by tabs
 all_music() {
-    if [ "$music_dir" != "$nas_dir" ]; then
-        list_audio "$music_dir"
-    elif [ -s "$nas_list" ]; then
-        cat "$nas_list"
-        setsid -f "$0" --refresh >/dev/null 2>&1 </dev/null
-    else
-        refresh && cat "$nas_list"
-    fi
+    [ -s "$server_list" ] || refresh >/dev/null 2>&1 || true
+    {
+        list_audio "$music_dir" | awk -v top="$music_dir/" '{ print "L\t0\t" substr($0, length(top) + 1) }'
+        [ ! -s "$server_list" ] || sed 's/^/S\t/' "$server_list"
+    } | awk -F'\t' '!seen[$3]++'
+    setsid -f "$0" --refresh >/dev/null 2>&1 </dev/null
 }
 
 require_dir() {
@@ -89,6 +80,19 @@ counter='inputbar { children: [ prompt, entry, num-filtered-rows ]; }
         font: "Hack Nerd Font 10"; text-color: #fdcb4b; }'
 menu() {
     rofi -dmenu -i -no-custom -theme-str "window { width: 50%; } $counter" -p "$1"
+}
+
+# Menu with icons. Reads "L" or "S", tab, name; prints the chosen name
+# $1: prompt
+menu_icons() {
+    names=$(shuf)
+    row=$(printf '%s\n' "$names" | awk -F'\t' -v here="$here" -v cloud="$cloud" '
+        { gsub(/&/, "\\&amp;", $2); gsub(/</, "\\&lt;", $2); gsub(/>/, "\\&gt;", $2)
+          print ($1 == "S" ? cloud : here) $2 }' |
+        rofi -dmenu -i -no-custom -markup-rows -format i \
+            -theme-str "window { width: 50%; } $counter" -p "$1") || return 1
+    [ -n "$row" ] || return 1
+    printf '%s\n' "$names" | sed -n "$((row + 1))p" | cut -f 2-
 }
 
 # Print all audio files below $1, skipping hidden files and directories
@@ -130,6 +134,8 @@ stop_music() {
         sleep 0.1
         i=$((i + 1))
     done
+    # mpv may leave it behind; fetch_album waits for the one of the new mpv
+    rm -f -- "$socket"
 }
 
 # Play the prepared playlist file in the background
@@ -141,36 +147,71 @@ play_playlist() {
         --playlist="$playlist" "$@" >/dev/null 2>&1
 }
 
+# Copy the rest of an album and add it to the running mpv
+# $1: folder, further arguments go to nasget
+fetch_album() {
+    folder=$1
+    shift
+    mb=$(awk -F'\t' -v top="$folder/" 'index($2, top) == 1 { n += $1 } END { print int(n / 1000000) }' "$server_list")
+    [ "$mb" -le "$max_mb" ] || return 0
+    # wait for the socket of the new mpv
+    i=0
+    while [ ! -S "$socket" ] && [ "$i" -lt 50 ]; do
+        sleep 0.1
+        i=$((i + 1))
+    done
+    # </dev/null and setsid: goes on after musicfinder has ended
+    setsid -f python3 -I "$(dirname "$(readlink -f "$0")")/nasget" --album "$folder" \
+        --queue "$socket" "$@" </dev/null >/dev/null 2>&1
+}
+
 media_dir() {
-    find_music
     require_dir "$music_dir"
     all=$(all_music)
-    # Folders directly below the music folder
-    choice=$(printf '%s\n' "$all" | awk -F/ -v top="$music_dir/" '
-        { $0 = substr($0, length(top) + 1) }
-        NF > 1 && !seen[$1]++ { print $1 }' |
-        shuf | menu '') || exit 0
+    # Folders directly below the music folder; a cloud if songs are missing here
+    choice=$(printf '%s\n' "$all" | awk -F'\t' -v OFS='\t' '
+        { n = split($3, part, "/") }
+        n > 1 { if (!(part[1] in away)) away[part[1]] = 0; if ($1 == "S") away[part[1]] = 1 }
+        END { for (name in away) print (away[name] ? "S" : "L"), name }' |
+        menu_icons '') || exit 0
     [ -n "$choice" ] || exit 0
-    [ -d "$music_dir/$choice" ] || die "no such folder: $choice"
+
+    # Track order: file names start with the track number (01_, 02_, ...)
+    songs=$(printf '%s\n' "$all" | awk -F'\t' -v top="$choice/" 'index($3, top) == 1' | sort -t "$(printf '\t')" -k3 -V)
+    first=$(printf '%s\n' "$songs" | sed -n '1p')
+    [ -n "$first" ] || die "no such folder: $choice"
+    [ "${first%%	*}" = L ] || nasget "${first##*	}" || exit 1
 
     mkdir -p "$(dirname "$playlist")"
-    # Track order: file names start with the track number (01_, 02_, ...)
-    list_audio "$music_dir/$choice" | sort -V >"$playlist"
+    # Up to the first missing song; nasget adds the others in order
+    printf '%s\n' "$songs" | awk -F'\t' -v top="$music_dir/" '
+        NR > 1 && $1 == "S" { exit } { print top $3 }' >"$playlist"
+    have=$(wc -l <"$playlist")
     play_playlist
+    if [ "$have" -lt "$(printf '%s\n' "$songs" | wc -l)" ]; then
+        # An album that is chosen here is wanted as a whole, whatever its size
+        max_mb=999999999
+        fetch_album "$choice" --whole
+    fi
 }
 
 playlist() {
-    find_music
     require_dir "$music_dir"
     all=$(all_music)
-    file=$(printf '%s\n' "$all" | pick_file '󰲹' shuffle)
-    [ -n "$file" ] || exit 0
+    name=$(printf '%s\n' "$all" | awk -F'\t' -v OFS='\t' '
+        { file = $3; sub(/.*\//, "", file) } !seen[file]++ { print $1, file }' |
+        menu_icons '󰲹') || exit 0
+    [ -n "$name" ] || exit 0
+    song=$(printf '%s\n' "$all" | awk -F'\t' -v name="$name" '
+        { file = $3; sub(/.*\//, "", file) } file == name { print; exit }')
+    file=${song##*	}
+    [ "${song%%	*}" = L ] || nasget "$file" || exit 1
 
-    # Chosen track first, the rest of the collection shuffled behind it
+    # Chosen track first, all other songs on this computer shuffled behind it
     mkdir -p "$(dirname "$playlist")"
     {
-        printf '%s\n' "$file"
-        printf '%s\n' "$all" | grep -vxF -- "$file" | shuf
+        printf '%s\n' "$music_dir/$file"
+        list_audio "$music_dir" | grep -vxF -- "$music_dir/$file" | shuf
     } >"$playlist"
 
     # Blend the tracks into each other; albums keep their own transitions
@@ -179,6 +220,9 @@ playlist() {
     else
         play_playlist
     fi
+    case $song in
+        S*/*) fetch_album "${file%%/*}" --shuffle ;;
+    esac
 }
 
 live_wallpaper() {

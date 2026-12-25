@@ -243,4 +243,5 @@ def main():
     sys.exit(1 if problem and not (quiet and offline) else 0)
 
 
-main()
+if __name__ == "__main__":     # nasget uses the server part of this file
+    main()

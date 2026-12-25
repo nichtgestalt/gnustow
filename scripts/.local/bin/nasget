@@ -1,0 +1,226 @@
+#!/usr/bin/python3 -I
+"""nasget - fetch music from the home server into the local folder
+
+  nasget --list           read the list of songs on the server again
+  nasget FILE             fetch one song and wait for it, e.g. album/01_song.opus
+  nasget --album FOLDER   fetch all missing songs of an album
+      --queue SOCKET      add each song to the running mpv: in order, or
+      --shuffle           at a random place behind the current song
+      --whole             also queue songs that are on this computer already,
+                          if they are not in the playlist yet
+
+The other direction is nasup. Access and folders are the same: NC_UPLOAD in
+~/.config/nas.conf, first entry. Local files are never overwritten or deleted;
+an unfinished download is a hidden file, which nasup and musicfinder skip.
+
+The list for musicfinder is ~/.cache/musicfinder/server.tsv: size, tab, path.
+"""
+import argparse, fcntl, http.client, json, os, random, re, socket, subprocess, sys, time
+import urllib.parse
+import xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
+from importlib.machinery import SourceFileLoader
+from importlib.util import module_from_spec, spec_from_loader
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+loader = SourceFileLoader("nasup", str(Path(__file__).resolve().with_name("nasup")))
+nasup = module_from_spec(spec_from_loader("nasup", loader))
+loader.exec_module(nasup)
+
+AUDIO = (".opus", ".ogg", ".mp3", ".flac", ".m4a", ".wav")
+CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "musicfinder"
+LIST = CACHE / "server.tsv"
+BLOCK = 1 << 18
+SPARE = 2 << 30     # disk space that has to stay free
+
+
+def popup(text, percent=None, critical=False):
+    subprocess.run(["notify-send", "-a", "nasget", "-h", "string:x-canonical-private-synchronous:nasget",
+                    *(["-h", f"int:value:{percent}"] if percent is not None else []),
+                    *(["-u", "critical"] if critical else ["-t", "4000"]), "Music", text], capture_output=True)
+
+
+class Server(nasup.Server):
+    def songs(self, folder):
+        """[(path below folder, size)] of all audio files"""
+        body = '<d:propfind xmlns:d="DAV:"><d:prop><d:getcontentlength/><d:resourcetype/></d:prop></d:propfind>'
+        found, todo = [], [""]
+        while todo:
+            sub = todo.pop()
+            status, data = self.ask("PROPFIND", f"{folder}/{sub}", body,
+                                    {"Depth": "1", "Content-Type": "text/xml"})
+            if status != 207:
+                raise nasup.Problem(f"server error {status} for {folder}/{sub}")
+            for item in ET.fromstring(data).findall("{DAV:}response")[1:]:
+                name = urllib.parse.unquote(item.findtext("{DAV:}href")).rstrip("/").rsplit("/", 1)[-1]
+                if name.startswith("."):
+                    continue
+                if item.find(".//{DAV:}collection") is not None:
+                    todo.append(f"{sub}{name}/")
+                elif name.lower().endswith(AUDIO):
+                    found.append((sub + name, int(item.findtext(".//{DAV:}getcontentlength") or 0)))
+        return sorted(found)
+
+    def fetch(self, path, target, progress=None):
+        """Download to a hidden file; it gets its name when it is complete"""
+        part = target.with_name(f".{target.name}.part")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            if self.conn is None:
+                self.ask("OPTIONS", "")     # opens the connection, checks the login
+            self.conn.request("GET", self.base + urllib.parse.quote(path),
+                              headers={"Authorization": self.auth, "User-Agent": "nasget"})
+            answer = self.conn.getresponse()
+            if answer.status != 200:
+                answer.read()
+                raise nasup.Problem(f"server error {answer.status} for {path}")
+            size, done = int(answer.headers.get("Content-Length") or 0), 0
+            with open(part, "wb") as f:
+                while block := answer.read(BLOCK):
+                    f.write(block)
+                    done += len(block)
+                    if progress and size:
+                        progress(done * 100 // size)
+            if done != size:
+                raise nasup.Offline("the connection was interrupted")
+            if stamp := answer.headers.get("Last-Modified"):
+                when = parsedate_to_datetime(stamp).timestamp()
+                os.utime(part, (when, when))
+            os.link(part, target)       # unlike a rename this never replaces a file
+        except FileExistsError:
+            pass
+        except (OSError, http.client.HTTPException) as err:
+            self.close()
+            raise nasup.Offline(f"server not reachable ({err})") from err
+        finally:
+            part.unlink(missing_ok=True)
+
+
+class Player:
+    """The mpv that was running at the start; later ones are left alone"""
+
+    def __init__(self, path):
+        self.path = path
+        for _ in range(20):         # mpv may still be starting
+            self.pid = self.ask("get_property", "pid")
+            if self.pid is not None:
+                break
+            time.sleep(0.2)
+
+    def ask(self, *command):
+        try:
+            with socket.socket(socket.AF_UNIX) as s:
+                s.settimeout(3)
+                s.connect(self.path)
+                s.sendall(json.dumps({"command": command, "request_id": 7}).encode() + b"\n")
+                for line in s.makefile():
+                    answer = json.loads(line)
+                    if answer.get("request_id") == 7:
+                        return answer.get("data") if answer.get("error") == "success" else None
+        except (OSError, ValueError):
+            pass
+        return None
+
+    def add(self, path, shuffle):
+        if self.pid is None or self.ask("get_property", "pid") != self.pid:
+            return
+        if shuffle:
+            now, count = self.ask("get_property", "playlist-pos"), self.ask("get_property", "playlist-count")
+            if isinstance(now, int) and isinstance(count, int) and 0 <= now < count - 1:
+                self.ask("loadfile", str(path), "insert-at", random.randint(now + 1, count))
+                return
+        self.ask("loadfile", str(path), "append")
+
+
+def natural(name):
+    """Sort key: 2_song before 10_song"""
+    return [int(x) if x.isdigit() else x.lower() for x in re.split(r"(\d+)", name)]
+
+
+def free_space(folder, size):
+    while not folder.exists():
+        folder = folder.parent
+    st = os.statvfs(folder)
+    if st.f_bavail * st.f_frsize < size + SPARE:
+        raise nasup.Problem("not enough disk space")
+
+
+def locked(name):
+    """Two downloads of the same album wait for each other"""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    f = open(CACHE / f".{name.replace('/', '_')[:100]}.lock", "w")
+    fcntl.flock(f, fcntl.LOCK_EX)
+    return f
+
+
+def inside(top, name):
+    path = top / name
+    if ".." in Path(name).parts or Path(name).is_absolute():
+        raise nasup.Problem(f"not a path below the music folder: {name}")
+    return path
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("file", nargs="?")
+    p.add_argument("--list", action="store_true")
+    p.add_argument("--album")
+    p.add_argument("--queue")
+    p.add_argument("--shuffle", action="store_true")
+    p.add_argument("--whole", action="store_true")
+    args = p.parse_args()
+    if not (args.list or args.album or args.file):
+        p.error("nothing to do")
+    try:
+        url, login, pairs = nasup.read_conf()
+        remote, top = pairs[0]
+        server = Server(url, login)
+        if args.list:
+            songs = server.songs(remote)
+            if not songs:
+                raise nasup.Problem("no songs on the server")
+            CACHE.mkdir(parents=True, exist_ok=True)
+            tmp = LIST.with_suffix(f".{os.getpid()}")
+            tmp.write_text("".join(f"{size}\t{name}\n" for name, size in songs))
+            tmp.replace(LIST)
+            print(f"{len(songs)} songs")
+        elif args.file:
+            target, shown = inside(top, args.file), -20
+            if target.exists():
+                return
+
+            def progress(percent):
+                nonlocal shown
+                if percent - shown >= 20:
+                    shown = percent
+                    popup(target.stem.replace("_", " "), percent)
+
+            free_space(top, 1 << 30)
+            server.fetch(f"{remote}/{args.file}", target, progress)
+        else:
+            folder, player = inside(top, args.album), Player(args.queue) if args.queue else None
+            with locked(args.album):
+                songs = server.songs(f"{remote}/{args.album}")
+                missing = [(n, s) for n, s in songs if not (folder / n).exists()]
+                free_space(top, sum(s for _, s in missing))
+                wanted = [n for n, _ in missing]
+                if args.whole and player:       # an album: all songs in their order
+                    queued = {x.get("filename") for x in player.ask("get_property", "playlist") or []}
+                    wanted = sorted((n for n, _ in songs if str(folder / n) not in queued), key=natural)
+                for name in wanted:
+                    if not (folder / name).exists():
+                        server.fetch(f"{remote}/{args.album}/{name}", folder / name)
+                    if player:
+                        player.add(folder / name, args.shuffle)
+            if missing:
+                popup(f"{args.album.replace('_', ' ')}: {len(missing)} songs are on this computer now")
+    except (nasup.Offline, nasup.Problem) as err:
+        print(f"nasget: {err}", file=sys.stderr)
+        if not args.list:       # the list is read in the background
+            popup(str(err), critical=True)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
