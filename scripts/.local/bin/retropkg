@@ -71,6 +71,7 @@ LAUNCHER = Path(__file__).resolve().with_name("retrogames")
 SPARE = 3 << 30                 # disk space that has to stay free
 MAX_SAVES = 500 << 20           # more changed data than this is no saved game
 KEYS = ["-kb-custom-1", "Alt+d", "-kb-custom-2", "Alt+s", "-kb-custom-3", "Alt+c"]
+LINE = 24       # characters in one line of a notification
 REMOVE, SWITCH, CONSOLE = 10, 11, 12         # exit codes of rofi for these keys
 GREEN, GREY, BLUE = "#27ae60", "#7f8c8d", "#3daee9"
 
@@ -115,7 +116,13 @@ class Note:
             cmd += ["-r", self.id]
         if percent is not None:
             cmd += ["-h", f"int:value:{percent}"]
-        r = subprocess.run([*cmd, self.title, html.escape(text)], capture_output=True, text=True)
+            end = f" {percent}%"        # one line, the name is cut to fit
+            room = LINE - len(end) - 2
+            name = self.title if len(self.title) <= room else self.title[:room - 1].rstrip() + "…"
+            cmd += [f"↓ {name}{end}"]
+        else:
+            cmd += [self.title, html.escape(text)]
+        r = subprocess.run(cmd, capture_output=True, text=True)
         self.id = r.stdout.strip() or self.id
 
     def ask(self, text, timeout):

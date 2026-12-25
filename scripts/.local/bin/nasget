@@ -33,12 +33,20 @@ CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "musicf
 LIST = CACHE / "server.tsv"
 BLOCK = 1 << 18
 SPARE = 2 << 30     # disk space that has to stay free
+PATIENCE = 2        # seconds; the progress of a faster download is not shown
+WIDTH = 24          # characters in one line of a notification
 
 
 def popup(text, percent=None, critical=False):
     subprocess.run(["notify-send", "-a", "nasget", "-h", "string:x-canonical-private-synchronous:nasget",
                     *(["-h", f"int:value:{percent}"] if percent is not None else []),
-                    *(["-u", "critical"] if critical else ["-t", "4000"]), "Music", text], capture_output=True)
+                    *(["-u", "critical"] if critical else ["-t", "4000"]), text], capture_output=True)
+
+
+def one_line(name, end):
+    """'name end', the name cut so that both fit into one line"""
+    room = WIDTH - len(end) - 1
+    return f"{name if len(name) <= room else name[:room - 1].rstrip() + '…'} {end}"
 
 
 class Server(nasup.Server):
@@ -186,15 +194,16 @@ def main():
             tmp.replace(LIST)
             print(f"{len(songs)} songs")
         elif args.file:
-            target, shown = inside(top, args.file), -20
+            target, shown = inside(top, args.file), -5
+            begin = time.monotonic()
             if target.exists():
                 return
 
             def progress(percent):
                 nonlocal shown
-                if percent - shown >= 20:
+                if percent - shown >= 5 and time.monotonic() - begin > PATIENCE:
                     shown = percent
-                    popup(target.stem.replace("_", " "), percent)
+                    popup(one_line("↓ " + target.stem.replace("_", " "), f"{percent}%"), percent)
 
             free_space(top, 1 << 30)
             server.fetch(f"{remote}/{args.file}", target, progress)
@@ -214,7 +223,7 @@ def main():
                     if player:
                         player.add(folder / name, args.shuffle)
             if missing:
-                popup(f"{args.album.replace('_', ' ')}: {len(missing)} songs are on this computer now")
+                popup(one_line("✓ " + args.album.rsplit("/", 1)[-1].replace("_", " "), f"({len(missing)})"))
     except (nasup.Offline, nasup.Problem) as err:
         print(f"nasget: {err}", file=sys.stderr)
         if not args.list:       # the list is read in the background

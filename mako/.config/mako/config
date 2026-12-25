@@ -14,6 +14,8 @@ background-color=#232627
 text-color=#ffffff
 border-color=#fcfcfc
 border-radius=1
+# progress bar (notify-send -h int:value:PERCENT); dim cyan of alacritty's breeze theme
+progress-color=over #186c60
 
 # full path of the playing song (~/.local/bin/mpv_status --path): room for
 # several lines and more time to read
