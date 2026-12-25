@@ -1,0 +1,139 @@
+#!/bin/sh
+# torrent - download torrents with qBittorrent (Flatpak), only through Proton VPN
+# Usage: torrent [-d DIR] LINK...   magnet link, http(s) link or .torrent file
+#        torrent [-d DIR]           take the link from the clipboard
+#
+# Downloads go to DIR (default ~/Downloads). If the VPN is off, Proton VPN is
+# opened and the script waits for the connection. qBittorrent is bound to the
+# VPN interface, so its traffic stops when the VPN goes down.
+# The binding stays in qBittorrent's settings (Tools > Options > Advanced >
+# Network interface); without the VPN it downloads nothing.
+
+set -eu
+
+app=org.qbittorrent.qBittorrent
+vpn_app=com.protonvpn.www
+iface=                             # VPN interface, set by vpn_up
+conf=${TORRENT_CONF:-$HOME/.var/app/$app/config/qBittorrent/qBittorrent.conf}
+wait_max=${TORRENT_WAIT:-120}      # seconds to wait for the VPN
+dir=$HOME/Downloads
+
+usage() {
+    printf 'Usage: %s [-d DIR] [LINK...]\n' "${0##*/}" >&2
+    exit 1
+}
+
+fail() {
+    printf 'Error: %s\n' "$1" >&2
+    notify-send -u critical "Torrent" "$1" 2>/dev/null || true
+    exit 1
+}
+
+# Find the interface of the active Proton VPN connection: proton0 with
+# WireGuard, tun0 (or the next free number) with OpenVPN
+vpn_up() {
+    server=$(nmcli -t -f NAME connection show --active | grep -i '^ProtonVPN' | head -n 1)
+    [ -n "$server" ] || return 1
+    iface=$(ip -o -4 addr show up | awk '$2 ~ /^(proton|tun)[0-9]+$/ { print $2; exit }')
+    [ -n "$iface" ]
+}
+
+running() {
+    flatpak ps --columns=application | grep -qxF "$app"
+}
+
+bound() {
+    [ -f "$conf" ] && grep -qxF "Session\\Interface=$iface" "$conf"
+}
+
+# Write the VPN interface into the [BitTorrent] section of the settings.
+# qBittorrent must not run: it writes its settings back when it quits.
+bind_vpn() {
+    [ -f "$conf" ] || fail "Start qBittorrent once by hand, then try again"
+    new=$(mktemp "$conf.XXXXXX")
+    IFACE=$iface awk '
+        /^Session\\Interface(Name)?=/ { next }
+        { print }
+        $0 == "[BitTorrent]" { add(); done = 1 }
+        END { if (!done) { print "\n[BitTorrent]"; add() } }
+        function add() {
+            print "Session\\Interface=" ENVIRON["IFACE"]
+            print "Session\\InterfaceName=" ENVIRON["IFACE"]
+        }' "$conf" > "$new"
+    cp -p "$conf" "$conf.bak"
+    cat "$new" > "$conf"
+    rm -f "$new"
+    printf 'qBittorrent is now bound to %s\n' "$iface"
+}
+
+while getopts d:h opt; do
+    case $opt in
+        d) dir=$OPTARG ;;
+        *) usage ;;
+    esac
+done
+shift $((OPTIND - 1))
+
+if [ "$#" -eq 0 ]; then
+    clip=$(wl-paste --no-newline 2>/dev/null | head -n 1) || clip=
+    [ -n "$clip" ] || usage
+    set -- "$clip"
+fi
+
+# Check every link first; local files need a full path for the Flatpak
+n=$#
+while [ "$n" -gt 0 ]; do
+    link=$1
+    shift
+    case $link in
+        magnet:\?*xt=urn:bt*) ;;
+        http://* | https://*) ;;
+        *.torrent)
+            [ -f "$link" ] || fail "File not found: $link"
+            link=$(realpath -- "$link")
+            ;;
+        *) fail "Not a torrent link: $(printf '%.60s' "$link")" ;;
+    esac
+    set -- "$@" "$link"
+    n=$((n - 1))
+done
+
+mkdir -p -- "$dir"
+dir=$(realpath -- "$dir")
+
+if ! vpn_up; then
+    printf 'Proton VPN is off. Please connect, waiting up to %s s ...\n' "$wait_max"
+    notify-send "Torrent" "Please connect Proton VPN" 2>/dev/null || true
+    setsid -f flatpak run "$vpn_app" >/dev/null 2>&1 </dev/null
+    i=0
+    until vpn_up; do
+        [ "$i" -lt "$wait_max" ] || fail "VPN is not connected, nothing was added"
+        sleep 1
+        i=$((i + 1))
+    done
+fi
+
+# Proton allows P2P only in its paid plans:
+# https://protonvpn.com/support/p2p-vpn-redirection
+case $server in
+    *FREE*) fail "$server is a free server, Proton does not allow torrents there" ;;
+esac
+
+if ! bound; then
+    ! running || fail "Please quit qBittorrent once, so it can be bound to the VPN"
+    bind_vpn
+fi
+
+for link; do
+    setsid -f flatpak run "$app" --no-splash --skip-dialog=true \
+        --add-stopped=false --save-path="$dir" "$link" >/dev/null 2>&1 </dev/null
+    # The first call starts the program; give it time before the next link
+    i=0
+    until running || [ "$i" -ge 20 ]; do
+        sleep 1
+        i=$((i + 1))
+    done
+    sleep 2
+done
+printf 'Added %s torrent(s), saving to %s\n' "$#" "$dir"
+notify-send "Torrent" "Added $# torrent(s), saving to $dir" 2>/dev/null || true
