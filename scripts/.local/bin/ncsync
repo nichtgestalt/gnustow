@@ -1,7 +1,8 @@
 #!/bin/bash
 # ncsync - keep local folders in sync with Nextcloud
 #
-#   ncsync           sync now, ask for the password if needed
+#   ncsync           sync now, ask for the password if needed; also starts
+#                    nasup, which uploads new music (one way, on its own)
 #   ncsync --quiet   for the timer: never asks, reports problems only once
 #                    (a notification appears only if something was transferred)
 #   ncsync --watch   sync a moment after every local change (service ncsync-watch)
@@ -99,7 +100,7 @@ case ${1:-} in
 --changed) quiet=change ;; # internal, used by --watch
 --watch) watch=1 ;;
 --forget) secret-tool clear "${secret[@]}"; exit ;;
-*) sed -n '4,8s/^# *//p' "$0" >&2; exit 2 ;;
+*) sed -n '4,9s/^# *//p' "$0" >&2; exit 2 ;;
 esac
 
 [ -n "$NC_URL" ] || { echo "ncsync: NC_URL is not set in $conf" >&2; exit 1; }
@@ -146,6 +147,10 @@ case $code in
 000) result "server not reachable" offline; exit 1 ;;
 *) result "server error $code, nothing synced" error; exit 1 ;;
 esac
+
+# By hand: let nasup look for new music as well. It runs as its own service,
+# so a long upload does not hold up the sync. The timer has nasup.timer.
+[ -n "$quiet" ] || systemctl --user start --no-block nasup.service 2>/dev/null
 
 : >"$state/log"
 failed='' conflicts=0

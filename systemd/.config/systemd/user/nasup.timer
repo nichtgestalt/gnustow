@@ -1,0 +1,9 @@
+[Unit]
+Description=Upload new music to the home server every 15 minutes
+
+[Timer]
+OnStartupSec=3min
+OnUnitInactiveSec=15min
+
+[Install]
+WantedBy=timers.target

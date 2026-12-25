@@ -1,0 +1,7 @@
+[Unit]
+Description=Upload new music to the home server
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/nasup --quiet
+Nice=10

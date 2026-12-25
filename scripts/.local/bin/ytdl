@@ -316,6 +316,10 @@ if [ "$left" -eq 0 ]; then
     rmdir -- "$stage"
     printf '\n\033[%sm*** Downloaded successfully ***\033[0m\n' "$color"
     notify "Download" "Finished: $dest"
+    # New music goes to the home server right away (nasup, in the background)
+    if [ "$mode" = -m ]; then
+        systemctl --user start --no-block nasup.service 2>/dev/null || true
+    fi
 else
     printf 'Not moved files are kept in: %s\n' "$stage" >&2
     notify -u critical "Download" "Finished, but some files already existed - see terminal"

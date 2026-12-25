@@ -1,0 +1,246 @@
+#!/usr/bin/python3 -I
+"""nasup - upload new local files to the home server, one way only
+
+  nasup          upload everything the server does not have yet
+  nasup --quiet  for the timer and ytdl: not on metered networks, reports a
+                 problem only once
+  nasup --dry    only list what would be uploaded
+  nasup --again  also upload files that have been on the server before and
+                 were deleted or renamed there
+
+Local files are never changed or deleted. On the server nothing is deleted or
+overwritten: a file that is different there is left alone and only listed.
+Hidden files and unfinished downloads are skipped.
+
+Uses the access that ncsync saved in the keyring.
+Settings are private and not part of the dotfiles: ~/.config/nas.conf
+  NC_URL, NC_LOGIN       see ncsync
+  NC_UPLOAD=(            folder in Nextcloud:local folder
+      "/Music:$HOME/Musik"
+  )
+"""
+import base64, fcntl, http.client, json, os, ssl, subprocess, sys, time
+import unicodedata, urllib.parse
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+CONF = Path(os.environ.get("NAS_CONF", Path.home() / ".config/nas.conf"))
+STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "nasup"
+SKIP = (".part", ".ytdl", ".tmp", ".info.json", ".description", "~")
+SETTLE = 5  # seconds a file must be unchanged before it is uploaded
+
+
+class Offline(Exception):
+    pass
+
+
+class Problem(Exception):
+    pass
+
+
+def nfc(name):
+    return unicodedata.normalize("NFC", name)  # what Nextcloud stores
+
+
+def read_conf():
+    script = '. "$1"; printf "%s\\0" "${NC_URL%/}" "${NC_LOGIN:-$USER}" "${NC_UPLOAD[@]}"'
+    out = subprocess.run(["bash", "-c", script, "_", str(CONF)], capture_output=True, text=True).stdout
+    url, login, *pairs = out.split("\0")[:-1] or ["", ""]
+    pairs = [p.split(":", 1) for p in pairs if ":" in p]
+    if not url or not pairs:
+        raise Problem(f"NC_URL or NC_UPLOAD is not set in {CONF}")
+    return url, login, [(remote.strip("/"), Path(local)) for remote, local in pairs]
+
+
+def metered():
+    out = subprocess.run(["nmcli", "-t", "-f", "GENERAL.TYPE,GENERAL.STATE,GENERAL.METERED", "dev", "show"],
+                         capture_output=True, text=True, env={**os.environ, "LC_ALL": "C"}).stdout
+    return any(line.startswith("GENERAL.METERED:yes") for line in out.splitlines())
+
+
+class Server:
+    def __init__(self, url, login):
+        self.url = urllib.parse.urlsplit(url)
+        self.base = f"{self.url.path}/remote.php/dav/files/{urllib.parse.quote(login)}/"
+        pw = subprocess.run(["secret-tool", "lookup", "service", "ncsync", "url", url, "user", login],
+                            capture_output=True, text=True).stdout
+        if not pw:
+            raise Problem("no saved access, run ncsync once")
+        self.auth = "Basic " + base64.b64encode(f"{login}:{pw}".encode()).decode()
+        self.conn = None
+
+    def ask(self, method, path, body=None, headers=None, size=None):
+        """One request, returns (status, answer)."""
+        head = {"Authorization": self.auth, "User-Agent": "nasup", **(headers or {})}
+        if size is not None:
+            head["Content-Length"] = str(size)
+        try:
+            if self.conn is None:
+                if self.url.scheme == "https":
+                    self.conn = http.client.HTTPSConnection(self.url.netloc, timeout=120,
+                                                            context=ssl.create_default_context())
+                else:
+                    self.conn = http.client.HTTPConnection(self.url.netloc, timeout=120)
+            self.conn.request(method, self.base + urllib.parse.quote(path), body, head)
+            answer = self.conn.getresponse()
+            data = answer.read()
+            if answer.will_close:
+                self.close()
+        except (OSError, http.client.HTTPException) as err:
+            self.close()
+            raise Offline(f"server not reachable ({err})") from err
+        if answer.status == 401:
+            raise Problem("login rejected, run ncsync once")
+        return answer.status, data
+
+    def close(self):
+        if self.conn:
+            self.conn.close()
+        self.conn = None
+
+    def listing(self, folder):
+        """{name: size, None for folders}, or None if the folder is missing."""
+        body = '<d:propfind xmlns:d="DAV:"><d:prop><d:getcontentlength/><d:resourcetype/></d:prop></d:propfind>'
+        status, data = self.ask("PROPFIND", folder + "/", body, {"Depth": "1", "Content-Type": "text/xml"})
+        if status == 404:
+            return None
+        if status != 207:
+            raise Problem(f"server error {status} for {folder}")
+        found = {}
+        for item in ET.fromstring(data).findall("{DAV:}response")[1:]:  # first one is the folder
+            name = urllib.parse.unquote(item.findtext("{DAV:}href")).rstrip("/").rsplit("/", 1)[-1]
+            length = item.findtext(".//{DAV:}getcontentlength")
+            is_dir = item.find(".//{DAV:}collection") is not None
+            found[nfc(name)] = None if is_dir else int(length or 0)
+        return found
+
+
+def local_folders(top):
+    """Yield (folder, [files]) without hidden and unfinished files."""
+    for folder, dirs, files in os.walk(top):
+        dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+        files = [f for f in sorted(files) if not f.startswith(".") and not f.endswith(SKIP)]
+        if files:
+            yield Path(folder), [f for f in files if (Path(folder) / f).is_file()]
+
+
+def upload(server, path, target):
+    """Returns True, or False if the file has to wait for the next run."""
+    old = path.stat()
+    wait = SETTLE - (time.time() - old.st_mtime)
+    if 0 < wait <= SETTLE:
+        time.sleep(wait)
+    now = path.stat()
+    if (old.st_size, old.st_mtime_ns) != (now.st_size, now.st_mtime_ns):
+        return False  # still being written
+    with open(path, "rb") as f:
+        # If-None-Match: the server refuses to replace an existing file
+        status, _ = server.ask("PUT", target, f if now.st_size else b"",
+                               {"If-None-Match": "*", "X-OC-Mtime": str(int(now.st_mtime))}, now.st_size)
+    if status not in (201, 204):
+        raise Problem(f"server error {status} for {target}")
+    return True
+
+
+def run(server, pairs, again, dry, seen):
+    """One pass, returns (uploaded, different, gone, errors)."""
+    done, different, gone, errors = [], [], [], []
+    for remote, local in pairs:
+        if not local.is_dir():
+            errors.append(f"{local} does not exist")
+            continue
+        if server.listing(remote) is None:
+            errors.append(f"/{remote} not found on the server")
+            continue
+        for folder, files in local_folders(local):
+            parts = folder.relative_to(local).parts
+            there = "/".join([remote, *map(nfc, parts)])
+            have = server.listing(there)
+            for name in files:
+                target = f"{there}/{nfc(name)}"
+                path = folder / name
+                if have is not None and nfc(name) in have:
+                    if have[nfc(name)] != path.stat().st_size:
+                        different.append(target)
+                    seen.add(target)
+                    continue
+                if target in seen and not again:
+                    gone.append(target)
+                    continue
+                if dry:
+                    done.append(target)
+                    continue
+                try:
+                    if have is None:
+                        for i in range(len(parts)):
+                            status, _ = server.ask("MKCOL", "/".join([remote, *map(nfc, parts[:i + 1])]))
+                            if status not in (201, 405):  # 405: exists
+                                raise Problem(f"server error {status} for folder {there}")
+                        have = {}
+                    if upload(server, path, target):
+                        print(f"uploaded {target}", flush=True)
+                        done.append(target)
+                        seen.add(target)
+                except (Problem, FileNotFoundError) as err:
+                    errors.append(str(err))
+    return done, different, gone, errors
+
+
+def popup(text, critical=False):
+    subprocess.run(["notify-send", "-a", "nasup", "-h", "string:x-canonical-private-synchronous:nasup",
+                    *(["-u", "critical"] if critical else []), "NAS upload", text], capture_output=True)
+
+
+def main():
+    args = set(sys.argv[1:])
+    if args - {"--quiet", "--dry", "--again"}:
+        sys.exit(__doc__)
+    quiet, dry, again = ("--" + a in args for a in ("quiet", "dry", "again"))
+    STATE.mkdir(parents=True, exist_ok=True)
+    lock = open(STATE / "lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    if quiet and metered():
+        return
+    last, known = STATE / "problem", STATE / "seen.json"
+    seen = set(json.loads(known.read_text())) if known.exists() else set()
+    total, different, gone, problem, offline = [], [], [], "", False
+    try:
+        url, login, pairs = read_conf()
+        server = Server(url, login)
+        while True:  # until nothing new appeared during the upload
+            done, different, gone, errors = run(server, pairs, again, dry, seen)
+            total += done
+            if errors:
+                problem = "\n".join(errors[:3])
+            if dry or errors or not done:
+                break
+    except Offline as err:
+        problem, offline = str(err), True
+    except Problem as err:
+        problem = str(err)
+    if not dry:
+        tmp = known.with_suffix(".new")
+        tmp.write_text(json.dumps(sorted(seen), ensure_ascii=False, indent=0))
+        tmp.replace(known)
+    for title, items in (("would upload" if dry else "uploaded", total),
+                         ("different on the server, left alone", different),
+                         ("deleted or renamed on the server, not uploaded again", gone)):
+        print(f"{title}: {len(items)}")
+        if items and not quiet and (dry or items is not total):
+            print("  " + "\n  ".join(items))
+    if total and not dry:
+        popup(f"{len(total)} file{'s' * (len(total) != 1)} uploaded")
+        # Show the new songs in musicfinder right away (fails without the NAS)
+        subprocess.run([str(Path.home() / ".local/bin/musicfinder"), "--refresh"], capture_output=True)
+    if problem:
+        print(f"nasup: {problem}", file=sys.stderr)
+        before = last.read_text() if last.exists() else ""
+        # On the road the server is simply not there: silent for the timer
+        if not quiet or (not offline and before != problem):
+            popup(problem, critical=True)
+    if not dry and not offline:
+        last.write_text(problem)
+    sys.exit(1 if problem and not (quiet and offline) else 0)
+
+
+main()
