@@ -4,6 +4,7 @@
 Usage:
   retropkg                 menu with all games (same as: retrogames)
   retropkg discs           menu with the CDs and DVDs and the games on them
+  retropkg consoles        menu with the games of Game Boy, SNES, ...
   retropkg list            all games and their state, as text
   retropkg play ID         start a game (retrogames ID does the same)
   retropkg install ID      copy a game from the server, or set it up from a disc
@@ -13,17 +14,20 @@ Usage:
       -y, --yes            do not ask before removing
 
 ID is the name of an entry (ico, caesar3), or DISC/GAME for a game that is only
-on a collection disc (100-windows-spiele-2001/greenland).
+on a collection disc (100-windows-spiele-2001/greenland), or CONSOLE/GAME (snes/...).
+Console games get an entry when they are chosen for the first time.
 
 Local, below $RETRO_DIR (default ~/Projekte/Spiele):
   library/ID.game      entries, described in retrogames; extra keys used here:
                          files   path that belongs to the game, if it is not dir=
                                  (PS2 images; the prefix shared by three games)
                          source  folder on the server, if it is not files= / dir=
-                         kind    ready | setup: made by retropkg from a disc; the
-                                 entry is deleted again with the game
+                         kind    ready | setup | rom: made by retropkg from a disc or
+                                 for a console; it is deleted again with the game
   library/discs/       catalogue of the discs, made by tools/build-catalog.py
-  games/, iso/         games and disc images
+  library/consoles/    catalogue of the console games, tools/build-consoles.py
+  games/, iso/         games and disc images; games/CONSOLE/GAME/ holds a console
+                       game together with its saved game
   prefixes/ID/         Wine prefix of a game from a disc, a copy of prefix/
   saves/ID/            saved games of removed games
 On the server, below $GAMES_DIR: the same games/ etc., the images in Discs/, the
@@ -32,6 +36,8 @@ single games of the collections in collections/, a copy of saves/.
 Removing: every file is compared with the server first (checksums). Files that
 are new or changed, such as saved games, go to saves/ and are put back by the
 next install. Nothing is deleted if the server has no complete copy.
+Saved games of consoles and the memory cards of the PS2 are also copied to the
+server each time a game ends.
 
 Settings in ~/.config/nas.conf: NAS_USER, NAS_HOST, and optional
   GAMES_DIR=/srv/storage/Games
@@ -55,14 +61,17 @@ HOME = Path.home()
 BASE = Path(os.environ.get("RETRO_DIR") or HOME / "Projekte/Spiele")
 LIBRARY = BASE / "library"
 DISCS = LIBRARY / "discs"
+CONSOLES = LIBRARY / "consoles"
+RETROARCH = HOME / ".var/app/org.libretro.RetroArch/config/retroarch"
+MEMCARDS = RETROARCH / "system/pcsx2/memcards"
 SAVES = BASE / "saves"
 STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "retropkg"
 SIZES = STATE / "sizes.json"
 LAUNCHER = Path(__file__).resolve().with_name("retrogames")
 SPARE = 3 << 30                 # disk space that has to stay free
 MAX_SAVES = 500 << 20           # more changed data than this is no saved game
-KEYS = ["-kb-custom-1", "Alt+d", "-kb-custom-2", "Alt+s"]
-REMOVE, SWITCH = 10, 11         # exit codes of rofi for these keys
+KEYS = ["-kb-custom-1", "Alt+d", "-kb-custom-2", "Alt+s", "-kb-custom-3", "Alt+c"]
+REMOVE, SWITCH, CONSOLE = 10, 11, 12         # exit codes of rofi for these keys
 GREEN, GREY, BLUE = "#27ae60", "#7f8c8d", "#3daee9"
 
 
@@ -175,6 +184,12 @@ def entries():
     return {p.stem: Entry.read(p) for p in sorted(LIBRARY.glob("*.game"))}
 
 
+def consoles():
+    order = ["gb", "gbc", "gba", "gb-japan", "gb-homebrew", "nes", "snes", "psx"]
+    found = [json.loads(p.read_text()) for p in CONSOLES.glob("*.json")]
+    return sorted(found, key=lambda c: (order + [c["id"]]).index(c["id"]))
+
+
 def discs():
     found = [json.loads(p.read_text()) for p in DISCS.glob("*.json")]
     return sorted(found, key=lambda d: d["title"].lower())
@@ -183,8 +198,8 @@ def discs():
 def disc_game(ref):
     """DISC/GAME -> disc and game; a double leads to the first disc"""
     did, _, gid = ref.partition("/")
-    path = DISCS / f"{did}.json"
-    if path.exists():
+    path = next((d / f"{did}.json" for d in (DISCS, CONSOLES) if (d / f"{did}.json").exists()), None)
+    if path:
         disc = json.loads(path.read_text())
         for g in disc["games"]:
             if g["id"] == gid:
@@ -196,6 +211,8 @@ def entry_of(disc, game):
     """Name of the library entry a disc game has once it is installed"""
     if "entry" in game:
         return game["entry"]
+    if game["kind"] == "rom":       # always the same name, its saved games depend on it
+        return f"{disc['id']}-{game['id']}"
     path = LIBRARY / f"{game['id']}.game"
     ref = f"{disc['id']}/{game['id']}"
     # the same title on two discs, or a title that is already in the library
@@ -318,7 +335,8 @@ def delete(local):
     path = BASE / local
     parts = Path(local).parts
     allowed = (len(parts) >= 2 and parts[0] in ("games", "iso", "prefixes", "setup")
-               and local != "games/ps2") or re.fullmatch(r"prefix-[\w-]+", local)
+               and local != "games/ps2" and not (CONSOLES / f"{parts[1]}.json").exists()
+               or len(parts) == 3 and parts[0] == "games") or re.fullmatch(r"prefix-[\w-]+", local)
     if not allowed or ".." in parts or path.is_symlink() or not path.exists():
         raise Problem(f"Refusing to delete {path}")
     if path.is_file():
@@ -385,11 +403,24 @@ def stash(entry, local, names):
     return len(names)
 
 
+def push_saves(entry):
+    """Copy the kept files of a game to the server; False if that failed"""
+    return subprocess.run(rsync("-rltu", "--mkpath", f"{SAVES / entry.id}/", f"{HOST}:{REMOTE}/saves/{entry.id}/"),
+                          capture_output=True).returncode == 0
+
+
+def uses_memcards(entry):
+    return entry.get("dir") == "games/ps2"
+
+
 def restore(entry):
     """Put the kept files back. The server is asked if there are none here."""
     kept = SAVES / entry.id
-    if not kept.exists() and remote_test(f"saves/{entry.id}"):
-        subprocess.run(rsync("-rlt", "--mkpath", f"{HOST}:{REMOTE}/saves/{entry.id}/", f"{kept}/"), check=True)
+    if remote_test(f"saves/{entry.id}"):        # -u: a newer file here stays
+        subprocess.run(rsync("-rltu", "--mkpath", f"{HOST}:{REMOTE}/saves/{entry.id}/", f"{kept}/"), check=True)
+    if uses_memcards(entry) and remote_test("saves/ps2-memcards"):
+        subprocess.run(rsync("-rlt", "--ignore-existing", "--mkpath", f"{HOST}:{REMOTE}/saves/ps2-memcards/",
+                             f"{MEMCARDS}/"), check=True)
     count = 0
     if kept.exists():
         for f in kept.rglob("*"):
@@ -482,9 +513,30 @@ def new_program(prefix, before):
     return useful[int(r.stdout)]
 
 
+def play_console(entry, note):
+    """Start a game in RetroArch and copy what it has saved to the server. If the
+    server is away, the files wait in saves/ until the next game ends."""
+    begin = time.time()
+    subprocess.run([LAUNCHER, entry.id], stdin=subprocess.DEVNULL)
+    if uses_memcards(entry):
+        if any(p.stat().st_mtime > begin for p in MEMCARDS.glob("*.ps2")):
+            subprocess.run(rsync("-rlt", "--mkpath", f"{MEMCARDS}/", f"{HOST}:{REMOTE}/saves/ps2-memcards/"),
+                           capture_output=True)
+        return
+    local = entry.get("dir")
+    changed = [str(p.relative_to(BASE / local)) for p in (BASE / local).rglob("*")
+               if p.is_file() and p.stat().st_mtime > begin]
+    if changed:
+        stash(entry, local, changed)
+        if not push_saves(entry):
+            note.show("The saved game is kept here; the server cannot be reached.", timeout=8000)
+
+
 def play(entry, note):
     """Start a game from a disc. Some of these programs turn out to be installers
     with an ordinary name; then the program they have installed is the game."""
+    if entry.kind == "rom" or uses_memcards(entry):
+        return play_console(entry, note)
     prefix = BASE / "prefixes" / entry.id
     before = programs(prefix)
     subprocess.run([LAUNCHER, entry.id], stdin=subprocess.DEVNULL)
@@ -535,7 +587,7 @@ def detach(loop):
 def write_entry(eid, disc, game, values):
     folder = BASE / str(dict(values)["dir"])
     music = any(p.suffix.lower() in (".mid", ".rmi") for p in folder.rglob("*"))
-    lines = [f"# Made by retropkg from the disc: {disc['title']}. Not tested.",
+    lines = [f"# Made by retropkg from: {disc['title']}. Not tested.",
              f"name={game['name']}",
              f"genre={game['genre'] or disc['title']}",
              *(f"{k}={v}" for k, v in values if v),
@@ -547,11 +599,33 @@ def write_entry(eid, disc, game, values):
     tmp.rename(LIBRARY / f"{eid}.game")
 
 
+def quoted(name):
+    """For use between double quotes in a run= line"""
+    return re.sub(r'([\\"$`])', r"\\\1", name)
+
+
+def console_entry(console, game):
+    """Library entry of a console game whose files are on this computer"""
+    eid, local = entry_of(console, game), f"games/{console['id']}/{game['id']}"
+    if not (LIBRARY / f"{eid}.game").exists():
+        core = f"$HOME/{RETROARCH.relative_to(HOME)}/cores/{console['core']}_libretro.so"
+        run = (f'flatpak run org.libretro.RetroArch --appendconfig "$GAME_DIR/../../consoles.cfg"'
+               f' -L "{core}" "$GAME_DIR/{quoted(game["exe"])}"')
+        write_entry(eid, console, game, [("dir", local), ("run", run), ("kind", "rom")])
+    return entries()[eid]
+
+
 def install_from_disc(ref, note):
     disc, game = disc_game(ref)
     eid = entry_of(disc, game)
     if "entry" in game or (LIBRARY / f"{eid}.game").exists():
         return install_entry(entries()[eid], note)
+    if game["kind"] == "rom":
+        local = f"games/{disc['id']}/{game['id']}"
+        if not (BASE / local).exists():
+            need_space(game["size"])
+            download(local, local, note, "Downloading …")
+        return finish(console_entry(disc, game))
     source = f"collections/{disc['id']}/{game['id']}"
     need_space(game.get("size", 0) * 3)
     prefix = f"prefixes/{eid}"
@@ -685,9 +759,7 @@ def remove(entry, note):
                 raise Problem(f"{Path(local).name} differs from the copy on the server. Nothing was removed.")
             kept += stash(entry, local, changed)
     if kept:
-        r = subprocess.run(rsync("-rlt", "--mkpath", f"{SAVES / entry.id}/", f"{HOST}:{REMOTE}/saves/{entry.id}/"),
-                           capture_output=True)
-        if r.returncode:
+        if not push_saves(entry):
             raise Problem("The saved games could not be copied to the server. Nothing was removed.")
     sizes = load_sizes()
     freed = size_of(entry, sizes)
@@ -722,7 +794,7 @@ def remove_image(disc, note):
 
 def start(eid):
     entry = entries()[eid]
-    if entry.kind == "ready" and not entry.values.get("files"):
+    if entry.kind == "rom" or uses_memcards(entry) or (entry.kind == "ready" and not entry.values.get("files")):
         return job("play", eid)
     subprocess.Popen([LAUNCHER, eid], start_new_session=True, stdin=subprocess.DEVNULL,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -804,10 +876,10 @@ def menu_games():
                          BASE / e.get("image")))
         if len(sizes) != known:
             save_sizes(sizes)
-        index, code = rofi("", rows, f"Enter: play or install   Alt+D: remove   Alt+S: discs   ({human(free)} free)",
+        index, code = rofi("", rows, f"Enter: play or install   Alt+D: remove   Alt+S: discs   Alt+C: consoles   ({human(free)} free)",
                            selected)
-        if code == SWITCH:
-            return menu_discs()
+        if code in (SWITCH, CONSOLE):
+            return menu_discs() if code == SWITCH else menu_consoles()
         if index is None or code not in (0, REMOVE):
             return
         if code == 0:
@@ -827,10 +899,10 @@ def menu_discs():
             rows.append((f"<b>{html.escape(d['title'])}</b>   <small>{d['year']} · {count} "
                          f"game{'s' * (count != 1)}  <span foreground=\"{GREEN if here else GREY}\">"
                          f"{image}</span></small>", None))
-        index, code = rofi("Discs", rows, "Enter: show the games   Alt+D: remove the local image   Alt+S: all games",
+        index, code = rofi("Discs", rows, "Enter: show the games   Alt+D: remove the local image   Alt+S: all games   Alt+C: consoles",
                            selected, icons=False)
-        if code == SWITCH:
-            return menu_games()
+        if code in (SWITCH, CONSOLE):
+            return menu_games() if code == SWITCH else menu_consoles()
         if index is None or code not in (0, REMOVE):
             return
         selected = index
@@ -843,8 +915,35 @@ def menu_discs():
             return
 
 
+def menu_consoles():
+    selected = 0
+    while True:
+        found, rows = consoles(), []
+        for c in found:
+            saves = sum("save" in g for g in c["games"])
+            text = f"{len(c['games'])} game{'s' * (len(c['games']) != 1)}"
+            if saves:
+                text += f', {saves} with an old saved game'
+            rows.append((f"<b>{html.escape(c['title'])}</b>   <small>{text}</small>", None))
+        index, code = rofi("Consoles", rows, "Enter: show the games   Alt+S: discs   Alt+C: all games",
+                           selected, icons=False)
+        if code in (SWITCH, CONSOLE):
+            return menu_discs() if code == SWITCH else menu_games()
+        if index is None or code != 0:
+            return
+        selected = index
+        if menu_disc(found[index]):
+            return
+
+
 KINDS = {"ready": "runs directly, not tested", "setup": "with setup, not tested",
-         "disc": "with setup from the disc, not tested"}
+         "disc": "with setup from the disc, not tested", "rom": "on the server"}
+
+
+def game_here(ref):
+    """True for a console game whose files are on this computer"""
+    home, game = disc_game(ref)
+    return game["kind"] == "rom" and (BASE / "games" / home["id"] / game["id"]).exists()
 
 
 def menu_disc(disc):
@@ -854,7 +953,9 @@ def menu_disc(disc):
         home, game = disc_game(f"{disc['id']}/{g['id']}")
         entry = library.get(entry_of(home, game))
         size = f", {human(game['size'])}" if game.get("size") else ""
-        if entry and entry.installed():
+        if game["kind"] == "rom" and (BASE / "games" / disc["id"] / game["id"]).exists():
+            state, colour = "● old saved game" if game.get("save") else "●", GREEN
+        elif entry and entry.installed():
             state, colour = "● installed", GREEN
         elif entry:
             state, colour = "↓ set up, on the server", BLUE
@@ -867,11 +968,10 @@ def menu_disc(disc):
         genre = g["genre"] or (entry.get("genre") if entry else "")
         rows.append((row(g["name"], genre, state, colour, text), BASE / image if image else None))
         targets.append((f"{home['id']}/{game['id']}", entry))
-    here = (BASE / "iso" / disc["iso"]).exists()
-    if not here:
+    if "iso" in disc and not (BASE / "iso" / disc["iso"]).exists():
         rows.append((row("Copy the disc image to this computer", disc["iso"], "", GREY, ""), None))
     index, code = rofi(disc["title"], rows, "Enter: play or install   Alt+D: remove   Alt+S: all games")
-    if code == SWITCH:
+    if code in (SWITCH, CONSOLE):
         menu_games()
         return True
     if index is None or code not in (0, REMOVE):
@@ -880,6 +980,8 @@ def menu_disc(disc):
         job("image", disc["id"])
         return True
     ref, entry = targets[index]
+    if game_here(ref):
+        entry = console_entry(*disc_game(ref))
     if code == REMOVE:
         if entry:
             ask_remove(entry)
@@ -905,7 +1007,7 @@ def main():
     p = argparse.ArgumentParser(prog="retropkg", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command")
-    for name in ("menu", "discs", "list"):
+    for name in ("menu", "discs", "consoles", "list"):
         sub.add_parser(name)
     sub.add_parser("install").add_argument("id")
     sub.add_parser("play").add_argument("id")
@@ -922,6 +1024,8 @@ def main():
         return menu_games()
     if args.command == "discs":
         return menu_discs()
+    if args.command == "consoles":
+        return menu_consoles()
     if args.command == "list":
         return show_list()
 
@@ -936,12 +1040,13 @@ def main():
             target = disc
             if not args.remove and (BASE / "iso" / disc["iso"]).exists():
                 raise Problem("The image is already on this computer.")
-        elif args.id in library:
-            target = library[args.id]
+        elif args.id in library or args.command != "install" and "/" in args.id and game_here(args.id):
+            target = library.get(args.id) or console_entry(*disc_game(args.id))
             title = target.name
             action = install_entry if args.command == "install" else remove
             if args.command == "play":      # without the lock, it may run for hours
-                return play(target, note) if target.kind == "ready" else start(args.id)
+                direct = target.kind in ("ready", "rom") or uses_memcards(target)
+                return play(target, note) if direct else start(target.id)
         elif args.command == "install" and "/" in args.id:
             title, action, target = disc_game(args.id)[1]["name"], install_from_disc, args.id
         else:
