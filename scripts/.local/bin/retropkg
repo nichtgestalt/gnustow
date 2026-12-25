@@ -863,6 +863,13 @@ def choose(entry):
         job("install", entry.id)
 
 
+def picture(entry):
+    """Picture of an entry; console games may have got one after their first start"""
+    if entry.kind == "rom":
+        return CONSOLES / f"{entry.get('catalogue')}.png"
+    return BASE / entry.get("image")
+
+
 def menu_games():
     selected = 0
     while True:
@@ -873,7 +880,7 @@ def menu_games():
             size, here = human(size_of(e, sizes)), e.installed()
             state = f"● {size}" if here else f"↓ {size}, on the server"
             rows.append((row(e.name, e.get("genre"), state, GREEN if here else BLUE, e.get("description"), not here),
-                         BASE / e.get("image")))
+                         picture(e)))
         if len(sizes) != known:
             save_sizes(sizes)
         index, code = rofi("", rows, f"Enter: play or install   Alt+D: remove   Alt+S: discs   Alt+C: consoles   ({human(free)} free)",
