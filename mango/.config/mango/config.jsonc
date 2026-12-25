@@ -40,12 +40,14 @@
 	},
 
 	// music player
-	// mpv: title, folder of the track as tooltip (~/.local/bin/mpv_status)
+	// mpv: title, tooltip with artist, album and time (~/.local/bin/mpv_status)
+	// left click pauses, right click shows the full path
 	"custom/mpv": {
 		"exec": "~/.local/bin/mpv_status",
 		"return-type": "json",
 		"restart-interval": 5,
 		"on-click": "playerctl -p mpv play-pause",
+		"on-click-right": "sh ~/.local/bin/mpv_status --path",
 		"on-scroll-up": "~/.local/bin/vol_wob --mpris-up-1",
 		"on-scroll-down": "~/.local/bin/vol_wob --mpris-down-1"
 	},

@@ -114,3 +114,17 @@ menu separator {
 	margin: 4px 0px;
 	background-color: #767676;
 }
+
+/* ##### Tooltips ##### */
+
+/* Colors and transparency of kitty: theme breeze, background_opacity 0.75 */
+tooltip {
+	background-color: rgba(35, 38, 39, 0.75); /* #232627 */
+	border: 1px solid #767676; /* like the menus */
+	border-radius: 6px;
+}
+
+tooltip label {
+	color: #fcfcfc;
+	padding: 4px 8px; /* GTK ignores padding on the tooltip itself */
+}

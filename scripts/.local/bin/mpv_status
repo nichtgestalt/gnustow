@@ -1,33 +1,48 @@
 #!/bin/sh
 # mpv_status - waybar custom module for mpv (via MPRIS / playerctl)
 #
-# Prints one JSON line per change:
+#   mpv_status          for waybar, see below
+#   mpv_status --path   show the full path of the playing file
+#
+# Prints one JSON line per change, while playing one per second:
 #   text     "[ title ]"
-#   tooltip  folder of the playing file
+#   tooltip  artist – album (the folder if there are no tags),
+#            elapsed time / length
 #   class    playing / paused
 # When mpv is not running, the text is empty and waybar hides the module.
 
 set -u
 
-# Tab-separated, the title may contain anything else
+if [ "${1:-}" = --path ]; then
+    url=$(playerctl -p mpv metadata xesam:url 2>/dev/null) || exit 0
+    path=$(printf '%s' "$url" | jq -Rr 'if startswith("file://") then .[7:] | @urid else . end')
+    [ -n "$path" ] || exit 0
+    # mako reads the text as markup. The invisible space after each slash lets
+    # long paths wrap there. The width is set in the config of mako.
+    text=$(printf '%s' "$path" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s|/|/\&#8203;|g')
+    notify-send -a mpv_status -h string:x-canonical-private-synchronous:mpv_status \
+        "Now playing" "$text"
+    exit
+fi
+
+# Tab-separated, the title comes last because it may contain anything.
+# One jq for all lines, so nothing new is started every second.
 playerctl -p mpv --follow metadata \
-    --format '{{status}}	{{title}}	{{xesam:url}}' 2>/dev/null |
-while IFS='	' read -r status title url; do
-    if [ -z "$status" ]; then
-        printf '{"text": ""}\n'
-        continue
-    fi
-
-    # file:///home/x/Musik/album/01_a.opus -> album (percent-encoding decoded)
-    folder=$(printf '%s' "$url" | python3 -c '
-import sys, os, urllib.parse
-u = urllib.parse.urlparse(sys.stdin.read())
-print(os.path.basename(os.path.dirname(urllib.parse.unquote(u.path))) if u.path else "")')
-
-    class=$(printf '%s' "$status" | tr '[:upper:]' '[:lower:]')
-
+    --format '{{status}}	{{duration(position)}}	{{duration(mpris:length)}}	{{xesam:url}}	{{artist}}	{{album}}	{{title}}' 2>/dev/null |
+jq -Rc --unbuffered '
     # waybar parses text and tooltip as Pango markup: escape & < >
-    jq -cn --arg title "$title" --arg folder "$folder" --arg class "$class" '
-        def pango: gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;");
-        {text: "[ \($title | pango) ]", tooltip: ($folder | pango), class: $class}'
-done
+    def pango: gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;");
+    split("\t") as [$status, $position, $length, $url, $artist, $album]
+    | if ($status // "") == "" then {text: ""}
+      else
+        # file:///home/x/Musik/album/01_a.opus -> album
+        (if ($url // "") | startswith("file://") then $url | split("/")[-2] | @urid else "" end) as $folder
+        | ([$artist, $album] | map(select(. // "" | . != "" and . != "Unknown Artist")) | join(" – ")) as $tags
+        # streams have no length
+        | ([$position, $length] | map(select(. // "" | . != "")) | join(" / ")) as $time
+        | {
+            text: "[ \(split("\t")[6:] | join(" ") | pango) ]",
+            tooltip: ([if $tags != "" then $tags else $folder end, $time] | map(select(. != "")) | join("\n") | pango),
+            class: ($status | ascii_downcase)
+          }
+      end'
