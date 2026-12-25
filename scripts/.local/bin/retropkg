@@ -37,7 +37,8 @@ Removing: every file is compared with the server first (checksums). Files that
 are new or changed, such as saved games, go to saves/ and are put back by the
 next install. Nothing is deleted if the server has no complete copy.
 Saved games of consoles and the memory cards of the PS2 are also copied to the
-server each time a game ends.
+server each time a game ends. So are the RetroArch settings and controller
+profiles (games/controllers) if they have changed; an install fetches them.
 
 Settings in ~/.config/nas.conf: NAS_USER, NAS_HOST, and optional
   GAMES_DIR=/srv/storage/Games
@@ -64,6 +65,8 @@ DISCS = LIBRARY / "discs"
 CONSOLES = LIBRARY / "consoles"
 RETROARCH = HOME / ".var/app/org.libretro.RetroArch/config/retroarch"
 MEMCARDS = RETROARCH / "system/pcsx2/memcards"
+# settings and controller profiles for all console and PS2 games
+SHARED = ["games/consoles.cfg", "games/ps2/ps2.cfg", "games/controllers"]
 SAVES = BASE / "saves"
 STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "retropkg"
 SIZES = STATE / "sizes.json"
@@ -416,6 +419,14 @@ def push_saves(entry):
                           capture_output=True).returncode == 0
 
 
+def sync_settings(push):
+    """Exchange SHARED with the server; the newer file wins, nothing is deleted"""
+    here, there = f"{BASE}/./", f"{HOST}:{REMOTE}/./"
+    source, target = (here, there) if push else (there, here)
+    paths = [source + p for p in SHARED if not push or (BASE / p).exists()]
+    subprocess.run(rsync("-rltuR", "--omit-dir-times", *paths, f"{target.removesuffix('./')}"), capture_output=True)
+
+
 def uses_memcards(entry):
     return entry.get("dir") == "games/ps2"
 
@@ -425,6 +436,8 @@ def restore(entry):
     kept = SAVES / entry.id
     if remote_test(f"saves/{entry.id}"):        # -u: a newer file here stays
         subprocess.run(rsync("-rltu", "--mkpath", f"{HOST}:{REMOTE}/saves/{entry.id}/", f"{kept}/"), check=True)
+    if entry.kind == "rom" or uses_memcards(entry):
+        sync_settings(push=False)
     if uses_memcards(entry) and remote_test("saves/ps2-memcards"):
         subprocess.run(rsync("-rlt", "--ignore-existing", "--mkpath", f"{HOST}:{REMOTE}/saves/ps2-memcards/",
                              f"{MEMCARDS}/"), check=True)
@@ -525,6 +538,8 @@ def play_console(entry, note):
     server is away, the files wait in saves/ until the next game ends."""
     begin = time.time()
     subprocess.run([LAUNCHER, entry.id], stdin=subprocess.DEVNULL)
+    if any(f.is_file() and f.stat().st_mtime > begin for p in SHARED for f in [BASE / p, *(BASE / p).rglob("*")]):
+        sync_settings(push=True)
     if uses_memcards(entry):
         if any(p.stat().st_mtime > begin for p in MEMCARDS.glob("*.ps2")):
             subprocess.run(rsync("-rlt", "--mkpath", f"{MEMCARDS}/", f"{HOST}:{REMOTE}/saves/ps2-memcards/"),
