@@ -1,5 +1,5 @@
 # Alias
-EDITOR="vis"
+export EDITOR="vis"
 alias f='figlet'
 alias v='$EDITOR'
 alias k='kak'

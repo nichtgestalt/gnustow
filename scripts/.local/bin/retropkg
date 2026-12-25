@@ -1,0 +1,973 @@
+#!/usr/bin/env python3
+"""retropkg - install, remove and start the retro games stored on the home server
+
+Usage:
+  retropkg                 menu with all games (same as: retrogames)
+  retropkg discs           menu with the CDs and DVDs and the games on them
+  retropkg list            all games and their state, as text
+  retropkg play ID         start a game (retrogames ID does the same)
+  retropkg install ID      copy a game from the server, or set it up from a disc
+  retropkg remove ID       remove a game from this computer
+  retropkg image DISC      copy the image of a CD/DVD to this computer
+  retropkg image -r DISC   remove the local copy of the image
+      -y, --yes            do not ask before removing
+
+ID is the name of an entry (ico, caesar3), or DISC/GAME for a game that is only
+on a collection disc (100-windows-spiele-2001/greenland).
+
+Local, below $RETRO_DIR (default ~/Projekte/Spiele):
+  library/ID.game      entries, described in retrogames; extra keys used here:
+                         files   path that belongs to the game, if it is not dir=
+                                 (PS2 images; the prefix shared by three games)
+                         source  folder on the server, if it is not files= / dir=
+                         kind    ready | setup: made by retropkg from a disc; the
+                                 entry is deleted again with the game
+  library/discs/       catalogue of the discs, made by tools/build-catalog.py
+  games/, iso/         games and disc images
+  prefixes/ID/         Wine prefix of a game from a disc, a copy of prefix/
+  saves/ID/            saved games of removed games
+On the server, below $GAMES_DIR: the same games/ etc., the images in Discs/, the
+single games of the collections in collections/, a copy of saves/.
+
+Removing: every file is compared with the server first (checksums). Files that
+are new or changed, such as saved games, go to saves/ and are put back by the
+next install. Nothing is deleted if the server has no complete copy.
+
+Settings in ~/.config/nas.conf: NAS_USER, NAS_HOST, and optional
+  GAMES_DIR=/srv/storage/Games
+  GAMES_HOSTKEY=NAME       name of the server in ~/.ssh/known_hosts
+"""
+
+import argparse
+import fcntl
+import html
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HOME = Path.home()
+BASE = Path(os.environ.get("RETRO_DIR") or HOME / "Projekte/Spiele")
+LIBRARY = BASE / "library"
+DISCS = LIBRARY / "discs"
+SAVES = BASE / "saves"
+STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "retropkg"
+SIZES = STATE / "sizes.json"
+LAUNCHER = Path(__file__).resolve().with_name("retrogames")
+SPARE = 3 << 30                 # disk space that has to stay free
+MAX_SAVES = 500 << 20           # more changed data than this is no saved game
+KEYS = ["-kb-custom-1", "Alt+d", "-kb-custom-2", "Alt+s"]
+REMOVE, SWITCH = 10, 11         # exit codes of rofi for these keys
+GREEN, GREY, BLUE = "#27ae60", "#7f8c8d", "#3daee9"
+
+
+class Problem(Exception):
+    """An error for the user; shown as a notification or on the terminal"""
+
+
+def settings():
+    conf = {}
+    path = Path(os.environ.get("NAS_CONF") or HOME / ".config/nas.conf")
+    if path.exists():
+        for m in re.finditer(r"^(\w+)=([^(\n]*)$", path.read_text(), re.M):
+            conf[m[1]] = m[2].split(" #")[0].strip().strip("\"'")
+    return conf
+
+
+CONF = settings()
+HOST = f"{CONF.get('NAS_USER') or os.environ.get('USER')}@{CONF.get('NAS_HOST', '')}"
+REMOTE = CONF.get("GAMES_DIR") or "/srv/storage/Games"
+SSH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=15"]
+if CONF.get("GAMES_HOSTKEY"):
+    SSH += ["-o", f"HostKeyAlias={CONF['GAMES_HOSTKEY']}"]
+
+
+# --------------------------------------------------------------- messages
+
+class Note:
+    """One notification that is updated while a job runs"""
+
+    def __init__(self, title):
+        self.title, self.id, self.last = title, None, None
+
+    def show(self, text, percent=None, timeout=0):
+        if percent is not None and self.last is not None and 0 <= percent - self.last < 5:
+            return
+        self.last = percent
+        if percent is None or sys.stderr.isatty():
+            print(f"{self.title}: {text}", file=sys.stderr)
+        cmd = ["notify-send", "-a", "retropkg", "-p", "-t", str(timeout)]
+        if self.id:
+            cmd += ["-r", self.id]
+        if percent is not None:
+            cmd += ["-h", f"int:value:{percent}"]
+        r = subprocess.run([*cmd, self.title, html.escape(text)], capture_output=True, text=True)
+        self.id = r.stdout.strip() or self.id
+
+    def ask(self, text, timeout):
+        """Process that prints 'default' if the notification is clicked"""
+        cmd = ["notify-send", "-a", "retropkg", "-t", str(timeout), "-A", "default=OK"]
+        if self.id:
+            cmd += ["-r", self.id]
+        return subprocess.Popen([*cmd, self.title, html.escape(text)], text=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+
+
+def human(n):
+    for unit in ("B", "KB", "MB", "GB"):
+        if n < 1000 or unit == "GB":
+            return f"{n:.1f} GB" if unit == "GB" else f"{n:.0f} {unit}"
+        n /= 1000
+
+
+# ---------------------------------------------------------------- library
+
+class Entry:
+    """A .game file, or a game of a disc that is not installed yet"""
+
+    def __init__(self, eid, values):
+        self.id, self.values = eid, values
+
+    @classmethod
+    def read(cls, path):
+        values = {}
+        for line in path.read_text().splitlines():
+            key, eq, value = line.partition("=")
+            if eq and not line.startswith("#"):
+                values.setdefault(key, []).append(value)
+        return cls(path.stem, values)
+
+    def get(self, key, default=""):
+        return self.values.get(key, [default])[0]
+
+    @property
+    def name(self):
+        return self.get("name", self.id)
+
+    @property
+    def kind(self):
+        return self.get("kind")         # empty: set up by hand, always listed
+
+    def items(self):
+        """What the game consists of: (local path, path on the server)"""
+        own = self.values.get("files") or [self.get("dir")]
+        if self.kind == "setup":        # only exists here, made by its installer
+            result = [(f"prefixes/{self.id}", None)]
+        elif self.kind == "ready":
+            result = [(own[0], self.get("source")), (f"prefixes/{self.id}", None)]
+        else:
+            result = [(p, p) for p in own]
+        return result + [(p, "Discs/" + Path(p).name) for p in self.values.get("cd", [])]
+
+    def missing(self):
+        return [i for i in self.items() if not (BASE / i[0]).exists()]
+
+    def installed(self):
+        return not self.missing()
+
+
+def entries():
+    return {p.stem: Entry.read(p) for p in sorted(LIBRARY.glob("*.game"))}
+
+
+def discs():
+    found = [json.loads(p.read_text()) for p in DISCS.glob("*.json")]
+    return sorted(found, key=lambda d: d["title"].lower())
+
+
+def disc_game(ref):
+    """DISC/GAME -> disc and game; a double leads to the first disc"""
+    did, _, gid = ref.partition("/")
+    path = DISCS / f"{did}.json"
+    if path.exists():
+        disc = json.loads(path.read_text())
+        for g in disc["games"]:
+            if g["id"] == gid:
+                return disc_game(g["same"]) if "same" in g else (disc, g)
+    raise Problem(f"No such game: {ref}")
+
+
+def entry_of(disc, game):
+    """Name of the library entry a disc game has once it is installed"""
+    if "entry" in game:
+        return game["entry"]
+    path = LIBRARY / f"{game['id']}.game"
+    ref = f"{disc['id']}/{game['id']}"
+    # the same title on two discs, or a title that is already in the library
+    if path.exists() and Entry.read(path).get("catalogue") != ref:
+        return f"{game['id']}-{disc['id']}"
+    return game["id"]
+
+
+def tree_size(path):
+    if path.is_file():
+        return path.stat().st_size
+    total = 0
+    for root, _, names in os.walk(path):
+        for n in names:
+            total += os.lstat(os.path.join(root, n)).st_size
+    return total
+
+
+def load_sizes():
+    try:
+        return json.loads(SIZES.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def size_of(entry, sizes):
+    """Size of a game; measured once and remembered, also after removing it"""
+    total = 0
+    for local, _ in entry.items():
+        if entry.kind and local.startswith("prefixes/"):
+            if entry.kind == "ready":
+                continue                # shares its data with prefix/
+            local = entry.get("dir")
+        path = BASE / local
+        if local not in sizes and path.exists():
+            sizes[local] = tree_size(path)
+        total += sizes.get(local, 0)
+    return total
+
+
+def save_sizes(sizes):
+    STATE.mkdir(parents=True, exist_ok=True)
+    tmp = SIZES.with_suffix(f".{os.getpid()}")
+    tmp.write_text(json.dumps(sizes, indent=1))
+    tmp.replace(SIZES)
+
+
+# ----------------------------------------------------------------- server
+
+def remote_test(path):
+    """True if path exists on the server"""
+    r = subprocess.run([*SSH, HOST, f"test -e {shlex.quote(f'{REMOTE}/{path}')}"],
+                       capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if r.returncode == 255:
+        raise Problem("The server cannot be reached.")
+    return r.returncode == 0
+
+
+def rsync(*args):
+    return ["rsync", "-e", shlex.join(SSH), "--timeout=60", *args]
+
+
+def download(remote, local, note, text):
+    """Copy a file or folder; it gets its real name only when it is complete"""
+    target = BASE / local
+    part = target.with_name(target.name + ".part")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    is_dir = subprocess.run([*SSH, HOST, f"test -d {shlex.quote(f'{REMOTE}/{remote}')}"],
+                            stdin=subprocess.DEVNULL).returncode == 0
+    end = "/" if is_dir else ""
+    cmd = rsync("-rltE", "--partial", "--inplace", "--no-inc-recursive", "--info=progress2",
+                f"{HOST}:{REMOTE}/{remote}{end}", f"{part}{end}")
+    for attempt in range(4):        # Wi-Fi may drop out; rsync continues where it stopped
+        with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as p:
+            line = ""
+            while c := p.stdout.read(32):
+                line = (line + c)[-200:]
+                if m := re.findall(r"(\d+)%", line):
+                    note.show(text, int(m[-1]))
+            error = p.stderr.read()
+        if p.returncode == 0:
+            part.rename(target)
+            return
+        time.sleep(5)
+    raise Problem(f"The download failed: {error.strip().splitlines()[-1] if error.strip() else 'unknown'}")
+
+
+def differences(local, remote):
+    """Files that are new or changed here, compared by checksum with the server"""
+    path = BASE / local
+    end = "/" if path.is_dir() else ""
+    r = subprocess.run(rsync("-rlnc8", "--out-format=%i|%n", f"{path}{end}", f"{HOST}:{REMOTE}/{remote}{end}"),
+                       capture_output=True, text=True)
+    if r.returncode:
+        raise Problem(f"Could not compare with the server: {r.stderr.strip()[-200:]}")
+    lines = [x.partition("|") for x in r.stdout.splitlines()]
+    return [name for what, _, name in lines if what.startswith("<f")]
+
+
+# ------------------------------------------------------------------- jobs
+
+def lock(name):
+    STATE.mkdir(parents=True, exist_ok=True)
+    f = open(STATE / f"{name.replace('/', '_')}.lock", "w")
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        raise Problem("This game is being installed or removed at the moment.") from None
+    return f
+
+
+def need_space(size):
+    free = shutil.disk_usage(BASE).free
+    if free < size + SPARE:
+        raise Problem(f"Not enough disk space: {human(size)} needed, {human(free)} free.")
+
+
+def delete(local):
+    """Delete something below BASE; refuses everything that is not a game"""
+    path = BASE / local
+    parts = Path(local).parts
+    allowed = (len(parts) >= 2 and parts[0] in ("games", "iso", "prefixes", "setup")
+               and local != "games/ps2") or re.fullmatch(r"prefix-[\w-]+", local)
+    if not allowed or ".." in parts or path.is_symlink() or not path.exists():
+        raise Problem(f"Refusing to delete {path}")
+    if path.is_file():
+        path.unlink()
+        return
+    # renamed first: an interrupted removal must not look like an installed game
+    gone = path.with_name(path.name + ".removing")
+    path.rename(gone)
+    shutil.rmtree(gone)
+
+
+def running(entry):
+    """True if a program of this game is running"""
+    paths = [str(BASE / local) for local, _ in entry.items()]
+    for p in Path("/proc").glob("[0-9]*"):
+        if int(p.name) in (os.getpid(), os.getppid()):
+            continue
+        try:
+            text = (p / "cmdline").read_bytes().decode(errors="replace").replace("\0", " ")
+            env = (p / "environ").read_bytes().decode(errors="replace").split("\0")
+            cwd = os.readlink(p / "cwd")
+        except OSError:
+            continue
+        text = text.replace("\\", "/")
+        prefix = next((e[11:] for e in env if e.startswith("WINEPREFIX=")), "")
+        for path in paths:
+            if path in text or prefix == path or cwd == path or cwd.startswith(path + "/"):
+                return True
+    return False
+
+
+def manifest(prefix):
+    """Files of a Wine prefix without Windows itself: path -> size and time"""
+    result = {}
+    for root, dirs, names in os.walk(prefix):
+        if root == str(prefix):
+            dirs[:] = ["drive_c"]
+            names = ["user.reg"] if "user.reg" in names else []
+        elif root == str(prefix / "drive_c"):
+            dirs[:] = [d for d in dirs if d != "windows"]
+        for n in names:
+            path = os.path.join(root, n)
+            if not os.path.islink(path):
+                st = os.stat(path)
+                result[os.path.relpath(path, prefix)] = [st.st_size, st.st_mtime_ns]
+    return result
+
+
+def manifest_file(eid):
+    return STATE / f"{eid}.manifest.json"
+
+
+def stash(entry, local, names):
+    """Keep new and changed files below saves/ID/LOCAL"""
+    names = [n for n in names if (BASE / local / n).is_file()]
+    total = sum((BASE / local / n).stat().st_size for n in names)
+    if total > MAX_SAVES:
+        raise Problem(f"{human(total)} of this game differ from the copy on the server, that is "
+                      "too much for saved games. Nothing was removed.")
+    for n in names:
+        target = SAVES / entry.id / local / n
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(BASE / local / n, target)
+    return len(names)
+
+
+def restore(entry):
+    """Put the kept files back. The server is asked if there are none here."""
+    kept = SAVES / entry.id
+    if not kept.exists() and remote_test(f"saves/{entry.id}"):
+        subprocess.run(rsync("-rlt", "--mkpath", f"{HOST}:{REMOTE}/saves/{entry.id}/", f"{kept}/"), check=True)
+    count = 0
+    if kept.exists():
+        for f in kept.rglob("*"):
+            target = BASE / f.relative_to(kept)
+            if f.is_file() and any(target.is_relative_to(BASE / i[0]) for i in entry.items()):
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(f, target)
+                count += 1
+    return count
+
+
+# ---------------------------------------------------------------- install
+
+def new_prefix(eid):
+    """A private Wine prefix: a copy of the shared one (needs no space on btrfs)"""
+    target = BASE / "prefixes" / eid
+    part = target.with_name(eid + ".part")
+    part.parent.mkdir(exist_ok=True)
+    if part.exists():
+        delete(f"prefixes/{part.name}")
+    subprocess.run(["cp", "-a", "--reflink=auto", BASE / "prefix", part], check=True)
+    # Documents, Desktop, ... are links to the home folder. Real folders keep
+    # the saved games of this game together, and nothing is left behind.
+    for link in [p for p in (part / "drive_c/users").rglob("*") if p.is_symlink()]:
+        link.unlink()
+        link.mkdir()
+    part.rename(target)
+    return target
+
+
+def wine(prefix, exe, cwd):
+    env = {**os.environ, "WINEPREFIX": str(prefix), "WINEDEBUG": "-all",
+           "WINEDLLOVERRIDES": "winemenubuilder.exe=d"}
+    program = ["start", "/wait", "/unix", exe] if str(exe).lower().endswith((".msi", ".bat")) else [exe]
+    return subprocess.Popen(["wine", *map(str, program)], cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL), env
+
+
+def programs(prefix):
+    """All .exe files of a prefix, without Windows itself"""
+    found = set()
+    for root, dirs, names in os.walk(prefix / "drive_c"):
+        if root == str(prefix / "drive_c"):
+            dirs[:] = [d for d in dirs if d != "windows"]
+        dirs[:] = [d for d in dirs if d.lower() != "temp"]
+        for n in names:
+            if n.lower().endswith(".exe"):
+                found.add(Path(root) / n)
+    return found
+
+
+def run_setup(prefix, exe, note):
+    """Run an old installer and find the program it has installed"""
+    before = programs(prefix)
+    process, env = wine(prefix, exe, exe.parent)
+    click = note.ask("The setup is running. Click here if it is finished but this "
+                     "message stays.", 0)
+    waiter = None
+    while click.poll() is None:
+        if process.poll() is not None:
+            # the installer may have started other programs; wait for all of
+            # them, in this prefix only
+            waiter = waiter or subprocess.Popen(["wineserver", "-w"], env=env)
+            if waiter.poll() is not None:
+                break
+        time.sleep(0.5)
+    if click.poll() is None:
+        click.terminate()
+    if waiter and waiter.poll() is None:
+        waiter.terminate()
+    exe = new_program(prefix, before)
+    if not exe:
+        raise Problem("The setup did not install a program.")
+    return exe
+
+
+def new_program(prefix, before):
+    """The game among the programs that are new in a prefix, or None"""
+    found = [p for p in programs(prefix) if p not in before]
+    useful = [p for p in found if not re.search(
+        r"unins|^uni|setup|install|^st6unst|directx|dxsetup|redist|oalinst|^is\w*\.exe|update", p.name, re.I)]
+    useful = sorted(useful or found, key=lambda p: (len(p.parts), p.name.lower()))
+    if len(useful) < 2:
+        return useful[0] if useful else None
+    lines = [str(p.relative_to(prefix / "drive_c")) for p in useful]
+    r = subprocess.run(["rofi", "-dmenu", "-i", "-no-custom", "-format", "i", "-p", "Which program is the game?"],
+                       input="\n".join(lines), capture_output=True, text=True)
+    if not r.stdout.strip():
+        raise Problem("No program was chosen, the game is not installed.")
+    return useful[int(r.stdout)]
+
+
+def play(entry, note):
+    """Start a game from a disc. Some of these programs turn out to be installers
+    with an ordinary name; then the program they have installed is the game."""
+    prefix = BASE / "prefixes" / entry.id
+    before = programs(prefix)
+    subprocess.run([LAUNCHER, entry.id], stdin=subprocess.DEVNULL)
+    exe = new_program(prefix, before)
+    if not exe:
+        return
+    path = LIBRARY / f"{entry.id}.game"
+    text = re.sub(r"^dir=.*$", lambda _: f"files={entry.get('dir')}\ndir={exe.parent.relative_to(BASE)}",
+                  path.read_text(), count=1, flags=re.M)
+    path.write_text(re.sub(r"^exe=.*$", lambda _: f"exe={exe.name}", text, count=1, flags=re.M))
+    # the installed files are no saved games
+    manifest_file(entry.id).write_text(json.dumps(manifest(prefix)))
+    note.show("This was an installer. The game itself starts from now on.", timeout=10000)
+
+
+def any_case(folder, name):
+    """folder/name; old CDs are mounted with other upper and lower case letters"""
+    path = folder
+    for part in Path(name).parts:
+        path = next((p for p in path.iterdir() if p.name.lower() == part.lower()), path / part)
+    return path
+
+
+def attach(iso):
+    """Mount a disc image like retrogames does; returns loop device and folder"""
+    r = subprocess.run(["udisksctl", "loop-setup", "-r", "--no-partition-scan", "--no-user-interaction",
+                        "-f", iso], capture_output=True, text=True)
+    m = re.search(r" as (/dev/loop\d+)", r.stdout)
+    if not m:
+        raise Problem(f"Could not attach the disc image: {r.stderr.strip()}")
+    where = ["findmnt", "-n", "-o", "TARGET", "-S", m[1]]
+    for i in range(12):
+        folder = subprocess.run(where, capture_output=True, text=True).stdout.strip()
+        if folder:
+            return m[1], Path(folder.splitlines()[0])
+        if i == 6:
+            subprocess.run(["udisksctl", "mount", "--no-user-interaction", "-b", m[1]], capture_output=True)
+        time.sleep(0.3)
+    detach(m[1])
+    raise Problem("Could not mount the disc image.")
+
+
+def detach(loop):
+    for command in ("unmount", "loop-delete"):
+        subprocess.run(["udisksctl", command, "--no-user-interaction", "-b", loop], capture_output=True)
+
+
+def write_entry(eid, disc, game, values):
+    folder = BASE / str(dict(values)["dir"])
+    music = any(p.suffix.lower() in (".mid", ".rmi") for p in folder.rglob("*"))
+    lines = [f"# Made by retropkg from the disc: {disc['title']}. Not tested.",
+             f"name={game['name']}",
+             f"genre={game['genre'] or disc['title']}",
+             *(f"{k}={v}" for k, v in values if v),
+             f"image={game.get('image', '')}", f"midi={'yes' if music else 'no'}",
+             f"catalogue={disc['id']}/{game['id']}",
+             f"description={game['description']}"]
+    tmp = LIBRARY / f"{eid}.tmp"
+    tmp.write_text("\n".join(lines) + "\n")
+    tmp.rename(LIBRARY / f"{eid}.game")
+
+
+def install_from_disc(ref, note):
+    disc, game = disc_game(ref)
+    eid = entry_of(disc, game)
+    if "entry" in game or (LIBRARY / f"{eid}.game").exists():
+        return install_entry(entries()[eid], note)
+    source = f"collections/{disc['id']}/{game['id']}"
+    need_space(game.get("size", 0) * 3)
+    prefix = f"prefixes/{eid}"
+    if (BASE / prefix).exists():        # left over from an interrupted setup
+        delete(prefix)
+
+    if game["kind"] == "ready":
+        local = f"games/{eid}"
+        if not (BASE / local).exists():
+            download(source, local, note, "Downloading …")
+        new_prefix(eid)
+        manifest_file(eid).write_text(json.dumps(manifest(BASE / prefix)))
+        write_entry(eid, disc, game, [("dir", local), ("exe", game["exe"]), ("prefix", prefix),
+                                      ("kind", "ready"), ("source", source)])
+    else:
+        loop = setup = iso = None
+        try:
+            if game["kind"] == "disc":
+                iso = f"iso/{disc['iso']}"
+                if not (BASE / iso).exists():
+                    need_image(disc, note)
+                loop, folder = attach(BASE / iso)
+            else:
+                setup = f"setup/{eid}"
+                if not (BASE / setup).exists():
+                    download(source, setup, note, "Downloading the setup …")
+                folder = BASE / setup
+            new_prefix(eid)
+            exe = run_setup(BASE / prefix, any_case(folder, game["exe"]), note)
+        except BaseException:
+            if (BASE / prefix).exists():
+                delete(prefix)
+            raise
+        finally:
+            if loop:
+                detach(loop)
+            if setup and (BASE / setup).exists():
+                delete(setup)
+        manifest_file(eid).write_text(json.dumps(manifest(BASE / prefix)))
+        write_entry(eid, disc, game, [("dir", exe.parent.relative_to(BASE)), ("exe", exe.name),
+                                      ("prefix", prefix), ("kind", "setup"), ("cd", iso)])
+    return finish(entries()[eid])
+
+
+def need_image(disc, note):
+    remote = f"Discs/{disc['iso']}"
+    if not remote_test(remote):
+        raise Problem(f"{disc['iso']} is not on the server.")
+    size = disc.get("size") or int(subprocess.run(
+        [*SSH, HOST, f"stat -c %s {shlex.quote(f'{REMOTE}/{remote}')}"],
+        capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout or 0)
+    need_space(size)
+    download(remote, f"iso/{disc['iso']}", note, f"Downloading the disc, {human(size)} …")
+
+
+def install_entry(entry, note):
+    missing = entry.missing()
+    if not missing:
+        raise Problem("This game is already installed.")
+    sizes = load_sizes()
+    need_space(sum(sizes.get(local, 0) for local, _ in missing))
+    for local, remote in missing:
+        if remote is None:
+            raise Problem("The Wine prefix of this game is missing. Remove the game and install it again.")
+        if not remote_test(remote):
+            raise Problem(f"{remote} is not on the server.")
+        text = f"Downloading, {human(sizes[local])} …" if local in sizes else "Downloading …"
+        download(remote, local, note, text)
+    return finish(entry)
+
+
+def finish(entry):
+    """Last step of an install; returns the entry and the number of saved files"""
+    count = restore(entry)
+    sizes = load_sizes()
+    for local in [i[0] for i in entry.items()] + [entry.get("dir")]:
+        sizes.pop(local, None)
+    size_of(entry, sizes)
+    save_sizes(sizes)
+    return entry, count
+
+
+def offer_start(entry, count, note):
+    text = "Ready to play. Click here to start."
+    if count:
+        text = f"Ready to play, {count} saved files are back. Click here to start."
+    if sys.stderr.isatty():
+        print(f"{entry.name}: installed", file=sys.stderr)
+        note.show("Ready to play.", timeout=8000)
+        return
+    click = note.ask(text, 20000)
+    try:
+        answer = click.communicate(timeout=25)[0]
+    except subprocess.TimeoutExpired:
+        click.terminate()
+        return
+    if "default" in answer:
+        start(entry.id)
+
+
+# ----------------------------------------------------------------- remove
+
+def sharing(entry, library):
+    """Other entries that use the same files as this one (not only the same CD)"""
+    own = {i[0] for i in entry.items() if not i[0].startswith("iso/")}
+    return [e for e in library.values() if e.id != entry.id and own & {i[0] for i in e.items()}]
+
+
+def remove(entry, note):
+    library = entries()
+    if running(entry):
+        raise Problem("The game is running, close it first.")
+    others = [e for e in library.values() if e.id != entry.id and e.installed()
+              and e not in sharing(entry, library)]
+    in_use = {i[0] for e in others for i in e.items()}
+    items = [i for i in entry.items() if (BASE / i[0]).exists() and i[0] not in in_use]
+    if not items:
+        raise Problem("This game is not installed.")
+    note.show("Comparing with the server …")
+    kept = 0
+    for local, remote in items:
+        if remote is None:
+            old = json.loads(manifest_file(entry.id).read_text()) if manifest_file(entry.id).exists() else {}
+            now = manifest(BASE / local)
+            kept += stash(entry, local, [n for n, v in now.items() if old.get(n) != v])
+        elif not remote_test(remote):
+            raise Problem(f"{remote} is not on the server. Nothing was removed.")
+        else:
+            changed = differences(local, remote)
+            if changed and (BASE / local).is_file():
+                raise Problem(f"{Path(local).name} differs from the copy on the server. Nothing was removed.")
+            kept += stash(entry, local, changed)
+    if kept:
+        r = subprocess.run(rsync("-rlt", "--mkpath", f"{SAVES / entry.id}/", f"{HOST}:{REMOTE}/saves/{entry.id}/"),
+                           capture_output=True)
+        if r.returncode:
+            raise Problem("The saved games could not be copied to the server. Nothing was removed.")
+    sizes = load_sizes()
+    freed = size_of(entry, sizes)
+    save_sizes(sizes)
+    if running(entry):
+        raise Problem("The game was started in the meantime. Nothing was removed.")
+    for local, _ in items:
+        delete(local)
+    if entry.kind:                      # goes back to being a title on its disc
+        (LIBRARY / f"{entry.id}.game").unlink()
+        manifest_file(entry.id).unlink(missing_ok=True)
+    text = f"Removed, {human(freed)} free."
+    note.show(text + (f" {kept} changed files are kept in saves/." if kept else ""), timeout=8000)
+
+
+def remove_image(disc, note):
+    local = f"iso/{disc['iso']}"
+    users = [e.name for e in entries().values() if local in e.values.get("cd", []) and e.installed()]
+    if users:
+        raise Problem(f"{', '.join(users)} needs this disc to run. Remove the game instead.")
+    if not (BASE / local).exists():
+        raise Problem("The image is not on this computer.")
+    note.show("Comparing the image with the server …")
+    if not remote_test(f"Discs/{disc['iso']}") or differences(local, f"Discs/{disc['iso']}"):
+        raise Problem("The server has no complete copy of this image. Nothing was removed.")
+    size = (BASE / local).stat().st_size
+    delete(local)
+    note.show(f"Image removed, {human(size)} free.", timeout=8000)
+
+
+# ------------------------------------------------------------------- menu
+
+def start(eid):
+    entry = entries()[eid]
+    if entry.kind == "ready" and not entry.values.get("files"):
+        return job("play", eid)
+    subprocess.Popen([LAUNCHER, eid], start_new_session=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def job(*args):
+    """Run a command of this script in the background"""
+    subprocess.Popen([sys.executable, os.path.realpath(__file__), *args], start_new_session=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def rofi(prompt, rows, message, selected=0, icons=True):
+    """rows: (markup, icon path). Returns row number and exit code"""
+    cmd = ["rofi", "-dmenu", "-i", "-no-custom", "-format", "i", "-markup-rows", "-sep", "\x1e",
+           "-p", prompt, "-mesg", message, "-selected-row", str(selected), *KEYS,
+           "-theme-str", "window { width: 52em; }",
+           "-theme-str", "mainbox { children: [ inputbar, message, listview ]; } message { padding: 6px 10px; }"]
+    if icons:
+        cmd += ["-show-icons", "-l", "3",
+                "-theme-str", "element { children: [ element-icon, element-text ]; spacing: 1em; }",
+                "-theme-str", "element-icon { size: 8em; }",
+                "-theme-str", "element-text { vertical-align: 0.5; }"]
+    else:
+        cmd += ["-l", "9"]
+    data = "\x1e".join(text + (f"\0icon\x1f{icon}" if icon else "") for text, icon in rows)
+    r = subprocess.run(cmd, input=data, stdout=subprocess.PIPE, text=True)
+    out = r.stdout.strip()
+    return (int(out), r.returncode) if out.lstrip("-").isdigit() and int(out) >= 0 else (None, r.returncode)
+
+
+def row(name, genre, state, colour, text, dim=False):
+    title = f"<b>{html.escape(name)}</b>"
+    if dim:
+        title = f'<span alpha="60%">{title}</span>'
+    lines = [title, f'<small>{html.escape(genre)}  <span foreground="{colour}">{html.escape(state)}</span></small>']
+    if text:
+        lines.append(f"<small>{html.escape(text)}</small>")
+    return "\n".join(lines)
+
+
+def confirm(question, detail=""):
+    r = subprocess.run(["rofi", "-dmenu", "-i", "-no-custom", "-format", "i", "-l", "2", "-p", question,
+                        "-theme-str", "mainbox { children: [ inputbar, message, listview ]; }"
+                        " message { padding: 6px 10px; }", "-mesg", html.escape(detail or question)],
+                       input="Keep\nRemove", stdout=subprocess.PIPE, text=True)
+    return r.stdout.strip() == "1"
+
+
+def ask_remove(entry):
+    library = entries()
+    if not any((BASE / i[0]).exists() for i in entry.items()):
+        return
+    detail = f"Remove {entry.name} from this computer? It stays on the server, saved games are kept."
+    if entry.kind == "setup":
+        detail = f"Remove {entry.name}? Its setup has to be run again to install it. Saved games are kept."
+    if others := sharing(entry, library):
+        detail += f" This also removes: {', '.join(e.name for e in others)}."
+    if confirm("Remove?", detail):
+        job("remove", "--yes", entry.id)
+
+
+def choose(entry):
+    if entry.installed():
+        start(entry.id)
+    else:
+        job("install", entry.id)
+
+
+def menu_games():
+    selected = 0
+    while True:
+        library, sizes = list(entries().values()), load_sizes()
+        library.sort(key=lambda e: e.id)
+        known, rows, free = len(sizes), [], shutil.disk_usage(BASE).free
+        for e in library:
+            size, here = human(size_of(e, sizes)), e.installed()
+            state = f"● {size}" if here else f"↓ {size}, on the server"
+            rows.append((row(e.name, e.get("genre"), state, GREEN if here else BLUE, e.get("description"), not here),
+                         BASE / e.get("image")))
+        if len(sizes) != known:
+            save_sizes(sizes)
+        index, code = rofi("", rows, f"Enter: play or install   Alt+D: remove   Alt+S: discs   ({human(free)} free)",
+                           selected)
+        if code == SWITCH:
+            return menu_discs()
+        if index is None or code not in (0, REMOVE):
+            return
+        if code == 0:
+            return choose(library[index])
+        ask_remove(library[index])
+        return
+
+
+def menu_discs():
+    selected = 0
+    while True:
+        found, rows = discs(), []
+        for d in found:
+            here = (BASE / "iso" / d["iso"]).exists()
+            count = len(d["games"])
+            image = "● image on this computer" if here else "image on the server"
+            rows.append((f"<b>{html.escape(d['title'])}</b>   <small>{d['year']} · {count} "
+                         f"game{'s' * (count != 1)}  <span foreground=\"{GREEN if here else GREY}\">"
+                         f"{image}</span></small>", None))
+        index, code = rofi("Discs", rows, "Enter: show the games   Alt+D: remove the local image   Alt+S: all games",
+                           selected, icons=False)
+        if code == SWITCH:
+            return menu_games()
+        if index is None or code not in (0, REMOVE):
+            return
+        selected = index
+        disc = found[index]
+        if code == REMOVE:
+            if (BASE / "iso" / disc["iso"]).exists() and confirm(
+                    "Remove?", f"Remove the image of {disc['title']} from this computer? It stays on the server."):
+                return job("image", "-r", "--yes", disc["id"])
+        elif menu_disc(disc):
+            return
+
+
+KINDS = {"ready": "runs directly, not tested", "setup": "with setup, not tested",
+         "disc": "with setup from the disc, not tested"}
+
+
+def menu_disc(disc):
+    """Games of one disc; True if something was chosen"""
+    library, rows, targets = entries(), [], []
+    for g in disc["games"]:
+        home, game = disc_game(f"{disc['id']}/{g['id']}")
+        entry = library.get(entry_of(home, game))
+        size = f", {human(game['size'])}" if game.get("size") else ""
+        if entry and entry.installed():
+            state, colour = "● installed", GREEN
+        elif entry:
+            state, colour = "↓ set up, on the server", BLUE
+        else:
+            state, colour = f"↓ {KINDS[game['kind']]}{size}", GREY
+        text = g["description"] or game["description"]
+        if game.get("native"):
+            text = f"Linux version: {game['native']}. {text}"
+        image = g.get("image") or game.get("image") or (entry.get("image") if entry else "")
+        genre = g["genre"] or (entry.get("genre") if entry else "")
+        rows.append((row(g["name"], genre, state, colour, text), BASE / image if image else None))
+        targets.append((f"{home['id']}/{game['id']}", entry))
+    here = (BASE / "iso" / disc["iso"]).exists()
+    if not here:
+        rows.append((row("Copy the disc image to this computer", disc["iso"], "", GREY, ""), None))
+    index, code = rofi(disc["title"], rows, "Enter: play or install   Alt+D: remove   Alt+S: all games")
+    if code == SWITCH:
+        menu_games()
+        return True
+    if index is None or code not in (0, REMOVE):
+        return False
+    if index == len(targets):
+        job("image", disc["id"])
+        return True
+    ref, entry = targets[index]
+    if code == REMOVE:
+        if entry:
+            ask_remove(entry)
+        return True
+    if entry:
+        choose(entry)
+    else:
+        job("install", ref)
+    return True
+
+
+# ------------------------------------------------------------------- main
+
+def show_list():
+    sizes = load_sizes()
+    for e in entries().values():
+        state = "installed" if e.installed() else "server"
+        print(f"{state:<10}{human(size_of(e, sizes)):>9}  {e.id:<34}{e.name}")
+    save_sizes(sizes)
+
+
+def main():
+    p = argparse.ArgumentParser(prog="retropkg", description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="command")
+    for name in ("menu", "discs", "list"):
+        sub.add_parser(name)
+    sub.add_parser("install").add_argument("id")
+    sub.add_parser("play").add_argument("id")
+    r = sub.add_parser("remove")
+    r.add_argument("id")
+    i = sub.add_parser("image")
+    i.add_argument("id")
+    i.add_argument("-r", "--remove", action="store_true")
+    for x in (r, i):
+        x.add_argument("-y", "--yes", action="store_true")
+    args = p.parse_args()
+
+    if args.command in (None, "menu"):
+        return menu_games()
+    if args.command == "discs":
+        return menu_discs()
+    if args.command == "list":
+        return show_list()
+
+    note = Note(args.id)
+    try:
+        library = entries()
+        if args.command == "image":
+            disc = next((d for d in discs() if d["id"] == args.id), None)
+            if not disc:
+                raise Problem("No such disc.")
+            title, action = disc["title"], remove_image if args.remove else need_image
+            target = disc
+            if not args.remove and (BASE / "iso" / disc["iso"]).exists():
+                raise Problem("The image is already on this computer.")
+        elif args.id in library:
+            target = library[args.id]
+            title = target.name
+            action = install_entry if args.command == "install" else remove
+            if args.command == "play":      # without the lock, it may run for hours
+                return play(target, note) if target.kind == "ready" else start(args.id)
+        elif args.command == "install" and "/" in args.id:
+            title, action, target = disc_game(args.id)[1]["name"], install_from_disc, args.id
+        else:
+            raise Problem("No such game.")
+        note.title = title
+        removing = args.command == "remove" or getattr(args, "remove", False)
+        if removing and not args.yes:
+            if not sys.stdin.isatty():
+                raise Problem("Use --yes to remove without a question.")
+            if input(f"Remove {title} from this computer? [y/N] ").strip().lower() not in ("y", "yes", "j", "ja"):
+                return None
+        # games that share their files share the lock
+        with lock(target.items()[0][0] if isinstance(target, Entry) else args.id):
+            result = action(target, note)
+            if args.command == "image" and not args.remove:
+                note.show("The disc image is on this computer now.", timeout=8000)
+        if args.command == "install":
+            offer_start(*result, note)
+    except Problem as e:
+        note.show(str(e), timeout=15000)
+        return 1
+    except Exception as e:
+        note.show(f"Unexpected error: {e}", timeout=15000)
+        raise
+    return None
+
+
+if __name__ == "__main__":
+    sys.exit(main())

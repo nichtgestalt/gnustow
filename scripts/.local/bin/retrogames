@@ -1,6 +1,6 @@
 #!/bin/sh
 # retrogames - pick an old game in rofi and run it in Wine (or natively, see run=)
-# Usage: retrogames            show the menu
+# Usage: retrogames            show the menu (retropkg menu)
 #        retrogames ID         start a game directly (ID = file name of its .game entry)
 #
 # Layout below $RETRO_DIR (default ~/Projekte/Spiele):
@@ -19,7 +19,8 @@
 #                        with the variable set, Wine ignores that registry override),
 #                        disc (optional: volume label of an original disc that must be
 #                        in the drive, for copy protection that rejects images)
-#                      paths are relative to $RETRO_DIR
+#                      paths are relative to $RETRO_DIR; more keys, for installing
+#                      games from the home server, are described in retropkg
 #   iso/               CD images
 #
 # Games with midi=yes get the fluidsynth user service (MIDI synth for Wine).
@@ -203,39 +204,5 @@ if [ "$#" -gt 0 ]; then
     exit 0
 fi
 
-# One rofi row per game: bold name, genre line, description; the preview
-# image as icon. Rows are separated by \036 (record separator), so a row
-# may span several lines. rofi returns the index of the chosen row.
-tmp=$(mktemp -d)
-trap 'rm -rf -- "$tmp"' EXIT
-rs=$(printf '\036')
-: > "$tmp/files"
-: > "$tmp/rows"
-for entry in "$library"/*.game; do
-    [ -f "$entry" ] || continue
-    img=$(get "$entry" image)
-    printf '%s\n' "$entry" >> "$tmp/files"
-    printf '<b>%s</b>\n<small>%s</small>\n<small>%s</small>\0icon\037%s%s' \
-        "$(esc "$(get "$entry" name)")" \
-        "$(esc "$(get "$entry" genre)")" \
-        "$(esc "$(get "$entry" description)")" \
-        "$base/$img" "$rs" >> "$tmp/rows"
-done
-[ -s "$tmp/files" ] || fail "No games in $library"
-
-# Big icons for the previews; the rest of the look comes from the user theme
-index=$(rofi -dmenu -i -no-custom -format i -markup-rows -show-icons \
-    -sep "$rs" -p "" -l 3 \
-    -theme-str 'window { width: 52em; }' \
-    -theme-str 'element { children: [ element-icon, element-text ]; spacing: 1em; }' \
-    -theme-str 'element-icon { size: 8em; }' \
-    -theme-str 'element-text { vertical-align: 0.5; }' \
-    < "$tmp/rows") || exit 0
-case $index in
-    '' | *[!0-9]*) exit 0 ;;
-esac
-entry=$(sed -n "$((index + 1))p" "$tmp/files")
-[ -n "$entry" ] || exit 0
-
-# Detach, so rofi's caller is not blocked while the game runs
-setsid -f "$0" "$(basename "$entry" .game)" </dev/null >/dev/null 2>&1
+# The menu also installs and removes games, see retropkg
+exec python3 "$(dirname "$(readlink -f "$0")")/retropkg" menu
