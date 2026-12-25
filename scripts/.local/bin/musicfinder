@@ -7,6 +7,11 @@
 #   musicfinder --stop             stop the music started by musicfinder
 #   musicfinder --live-wallpaper   pick a video as animated wallpaper (mpvpaper)
 #   musicfinder --wallpaper-off    stop the live wallpaper, restore swaybg
+#   musicfinder --refresh          read the list of songs on the NAS again
+#
+# The music comes from the NAS while it is mounted (~/NAS, see nas), otherwise
+# from ~/Musik. Listing the NAS takes seconds, so the menu shows the list from
+# last time and reads a new one in the background.
 #
 # Directories can be overridden with MUSICFINDER_MUSIC_DIR and
 # MUSICFINDER_WALLPAPER_DIR, the crossfade of --playlist (seconds, 0 = off)
@@ -14,7 +19,8 @@
 
 set -eu
 
-music_dir=${MUSICFINDER_MUSIC_DIR:-"$HOME/Musik"}
+nas_dir="$HOME/NAS/Music"
+music_dir=${MUSICFINDER_MUSIC_DIR:-}
 wallpaper_dir=${MUSICFINDER_WALLPAPER_DIR:-"$HOME/Videos/livewallpaper"}
 crossfade=${MUSICFINDER_CROSSFADE:-6}
 crossfade_script="${XDG_CONFIG_HOME:-$HOME/.config}/mpv/crossfade.lua"
@@ -22,7 +28,9 @@ static_wallpaper="$HOME/.config/mango/wallpaper.png"
 
 # The IPC socket tags our own mpv instance, so only that one gets stopped
 socket="${XDG_RUNTIME_DIR:-/tmp}/musicfinder.sock"
-playlist="${XDG_CACHE_HOME:-$HOME/.cache}/musicfinder/playlist.m3u"
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/musicfinder"
+playlist="$cache_dir/playlist.m3u"
+nas_list="$cache_dir/nas.list"
 
 die() {
     printf 'musicfinder: %s\n' "$*" >&2
@@ -30,8 +38,42 @@ die() {
 }
 
 usage() {
-    sed -n '4,9s/^# \{0,1\}//p' "$0" >&2
+    sed -n '4,10s/^# \{0,1\}//p' "$0" >&2
     exit 1
+}
+
+# timeout: a mounted server that does not answer would block forever
+find_music() {
+    [ -z "$music_dir" ] || return 0
+    if [ -n "$(timeout 3 ls "$nas_dir" 2>/dev/null)" ]; then
+        music_dir=$nas_dir
+    else
+        music_dir="$HOME/Musik"
+    fi
+}
+
+# Replace the saved list only if the NAS could be read completely
+refresh() {
+    mkdir -p "$cache_dir"
+    new=$(mktemp "$cache_dir/.nas.XXXXXX") || return 1
+    if list_audio "$nas_dir" >"$new" 2>/dev/null && [ -s "$new" ]; then
+        mv -f -- "$new" "$nas_list"
+    else
+        rm -f -- "$new"
+        return 1
+    fi
+}
+
+# Print all songs of the collection
+all_music() {
+    if [ "$music_dir" != "$nas_dir" ]; then
+        list_audio "$music_dir"
+    elif [ -s "$nas_list" ]; then
+        cat "$nas_list"
+        setsid -f "$0" --refresh >/dev/null 2>&1 </dev/null
+    else
+        refresh && cat "$nas_list"
+    fi
 }
 
 require_dir() {
@@ -40,9 +82,13 @@ require_dir() {
 
 # Wider than the global rofi theme (long track names). rofi -dmenu keeps no
 # history, so the shuffled order stays as it is.
+# counter: number of entries on the right, follows the search
 # -no-custom: only entries from the list can be chosen
+counter='inputbar { children: [ prompt, entry, num-filtered-rows ]; }
+    num-filtered-rows { expand: false; vertical-align: 0.5;
+        font: "Hack Nerd Font 10"; text-color: #fdcb4b; }'
 menu() {
-    rofi -dmenu -i -no-custom -theme-str 'window { width: 50%; }' -p "$1"
+    rofi -dmenu -i -no-custom -theme-str "window { width: 50%; } $counter" -p "$1"
 }
 
 # Print all audio files below $1, skipping hidden files and directories
@@ -96,8 +142,13 @@ play_playlist() {
 }
 
 media_dir() {
+    find_music
     require_dir "$music_dir"
-    choice=$(find "$music_dir" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%f\n' |
+    all=$(all_music)
+    # Folders directly below the music folder
+    choice=$(printf '%s\n' "$all" | awk -F/ -v top="$music_dir/" '
+        { $0 = substr($0, length(top) + 1) }
+        NF > 1 && !seen[$1]++ { print $1 }' |
         shuf | menu '') || exit 0
     [ -n "$choice" ] || exit 0
     [ -d "$music_dir/$choice" ] || die "no such folder: $choice"
@@ -109,15 +160,17 @@ media_dir() {
 }
 
 playlist() {
+    find_music
     require_dir "$music_dir"
-    file=$(list_audio "$music_dir" | pick_file '󰲹' shuffle)
+    all=$(all_music)
+    file=$(printf '%s\n' "$all" | pick_file '󰲹' shuffle)
     [ -n "$file" ] || exit 0
 
     # Chosen track first, the rest of the collection shuffled behind it
     mkdir -p "$(dirname "$playlist")"
     {
         printf '%s\n' "$file"
-        list_audio "$music_dir" | grep -vxF -- "$file" | shuf
+        printf '%s\n' "$all" | grep -vxF -- "$file" | shuf
     } >"$playlist"
 
     # Blend the tracks into each other; albums keep their own transitions
@@ -153,5 +206,6 @@ case ${1:-} in
     --stop) stop_music ;;
     --live-wallpaper) live_wallpaper ;;
     --wallpaper-off) wallpaper_off ;;
+    --refresh) refresh ;;
     *) usage ;;
 esac
