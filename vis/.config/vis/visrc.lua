@@ -3,6 +3,7 @@ require('more.snippets')
 require('more.keybindings')
 require('more.table')
 require('more.pencil')
+require('more.autoclose')
 local saphir = require('more.saphir')
 
 -- saphir: which program opens which link target (first match wins,

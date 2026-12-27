@@ -1,10 +1,9 @@
--- Started by ../pencil_test.sh. Each case opens a new file, presses the keys
--- and compares the text with what is expected.
+-- Started by ../pencil_test.sh, see ../vis_cases.lua
 
 require('vis')
 package.path = os.getenv('VIS_DIR') .. '/?.lua;' .. package.path
 local pencil = require('more.pencil')
-local work = os.getenv('WORK')
+local run_cases = dofile(os.getenv('TESTS') .. '/vis_cases.lua')
 
 local words = 'aaaa bbbb cccc dddd eeee'          -- 24 characters
 local long = 'one two three four five six seven'  -- 33 characters
@@ -55,33 +54,4 @@ local cases = {
 	{ 'one undo restores the line', 'a.md', long .. '\n', 'A eight<Escape>u', long .. '\n' },
 }
 
-local function write(path, text)
-	local f = assert(io.open(path, 'w'))
-	f:write(text)
-	f:close()
-end
-
-local function run(n, case)
-	local name, file, before, keys, expected = table.unpack(case)
-	local dir = work .. '/' .. n
-	os.execute("mkdir -p '" .. dir .. "'")
-	write(dir .. '/' .. file, before)
-	pencil.width = 20
-	vis:command('e! ' .. dir .. '/' .. file)
-	vis:feedkeys(keys .. '<Escape>')
-	local text = vis.win.file:content(0, vis.win.file.size)
-	vis:command('w')
-	if text == expected then return 'ok      ' .. name end
-	return 'FAILED  ' .. name .. '\n--- expected\n' .. expected .. '\n--- got\n' .. text .. '\n---'
-end
-
-vis.events.subscribe(vis.events.START, function()
-	local result = {}
-	for n, case in ipairs(cases) do
-		local ok, line = pcall(run, n, case)
-		result[#result + 1] = ok and line or 'FAILED  ' .. case[1] .. ': ' .. tostring(line)
-	end
-	write(work .. '/result', table.concat(result, '\n') .. '\n')
-	write(work .. '/done', '')
-	vis:command('qall!')
-end)
+run_cases(cases, function() pencil.width = 20 end)
