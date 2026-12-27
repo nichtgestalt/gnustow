@@ -4,6 +4,10 @@
 # Usage: ytdl -m URL...   music: opus, one file per chapter, playlists numbered,
 #                         artist/album picked with rofi after the download
 #        ytdl -v URL...   video: vp9/av1 + opus in mkv
+# Private or deleted videos in a playlist are skipped, the rest is finished
+# as usual. Before every download yt-dlp waits 5-15 s, so that YouTube is less
+# likely to block us; to switch it off, put this before the URL:
+#   --sleep-interval 0 --max-sleep-interval 0
 
 # Fancy welcoming screen :)
 printf '\n\033[1;35m┳┓       ┓     ┓\n┃┃┏┓┓┏┏┏┓┃┏┓┏┓┏┫\n┻┛┗┛┗┻┛┛┗┗┗┛┗┻┗┻\n\033[0m\n'
@@ -35,6 +39,7 @@ check_js_solver() {
 check_js_solver
 mode=$1
 shift
+skipped=0
 
 case $mode in
     -m) dest="$HOME/Musik" ;;
@@ -47,6 +52,8 @@ mkdir -p "$dest" || exit 1
 # Download into a private staging folder next to the destination, so that
 # names can be fixed before anything shows up in $dest
 stage=$(mktemp -d "$dest/.ytdl.XXXXXX") || exit 1
+logdir=$(mktemp -d) || exit 1
+trap 'rm -rf -- "$logdir"' EXIT
 
 cleanup() {
     rm -rf -- "$stage"
@@ -59,6 +66,29 @@ aborted() {
     exit 130
 }
 trap aborted INT TERM HUP
+
+# Run yt-dlp with the common options. Its errors are shown as usual and also
+# written to $logdir/err, so only_skipped can look at them.
+run_ytdlp() {
+    mkfifo "$logdir/pipe" || return 1
+    tee "$logdir/err" <"$logdir/pipe" >&2 &
+    tee_pid=$!
+    yt-dlp --sleep-interval 5 --max-sleep-interval 15 "$@" 2>"$logdir/pipe"
+    rc=$?
+    wait "$tee_pid"
+    return "$rc"
+}
+
+# yt-dlp also fails if a single playlist entry is private or deleted. True if
+# that was the only kind of error and at least one file was downloaded.
+# "try again later" is a YouTube block, not a deleted video.
+SKIPPABLE='Private video|This video is private|Video unavailable|removed by the uploader|account .*terminated'
+only_skipped() {
+    grep '^ERROR:' "$logdir/err" >"$logdir/errors" || return 1
+    grep -qi 'try again later' "$logdir/errors" && return 1
+    grep -qvE "$SKIPPABLE" "$logdir/errors" && return 1
+    [ -n "$(find "$stage" -type f \( -name '*.opus' -o -name '*.mkv' \) | head -n 1)" ]
+}
 
 # Uniform names (deepest entries first):
 #   lowercase, apostrophes dropped (it's -> its), every character other than
@@ -248,7 +278,7 @@ case $mode in
         # The embedded cover is dropped from chapter files: ffmpeg cannot
         # copy it into an opus file ("Unsupported codec id in stream 1").
         # Instead the album folder gets a cover.jpg, which music players show.
-        yt-dlp \
+        run_ytdlp \
             -x \
             --audio-format opus \
             --audio-quality 0 \
@@ -260,12 +290,17 @@ case $mode in
             --split-chapters \
             --ppa 'SplitChapters+ffmpeg_o:-map -0:v' \
             --write-info-json \
+            --no-write-playlist-metafiles \
             -o 'infojson:%(playlist_title|.)s/%(playlist_index&{:02d}_|)s%(title)s/chapters' \
             -P "$stage" \
             -o '%(playlist_title|.)s/%(chapters&.full|.)s/%(playlist_index&{:02d}_|)s%(title)s.%(ext)s' \
             -o 'chapter:%(playlist_title|.)s/%(playlist_index&{:02d}_|)s%(title)s/%(section_number)02d_%(section_title)s.%(ext)s' \
             "$@"
         status=$?
+        if [ "$status" -ne 0 ] && only_skipped; then
+            skipped=$(grep -c '' "$logdir/errors")
+            status=0
+        fi
         # The unsplit files are only needed if splitting went wrong
         if [ "$status" -eq 0 ]; then
             tag_audio "$stage"
@@ -274,7 +309,7 @@ case $mode in
         color='1;35'
         ;;
     -v)
-        yt-dlp \
+        run_ytdlp \
             -f "bv[vcodec^=vp9]+ba[acodec^=opus]/bv[vcodec^=av01]+ba[acodec^=opus]" \
             --merge-output-format mkv \
             --embed-thumbnail \
@@ -283,6 +318,10 @@ case $mode in
             -o '%(channel)s_%(title)s.%(ext)s' \
             "$@"
         status=$?
+        if [ "$status" -ne 0 ] && only_skipped; then
+            skipped=$(grep -c '' "$logdir/errors")
+            status=0
+        fi
         color='1;34'
         ;;
 esac
@@ -295,6 +334,10 @@ if [ "$status" -ne 0 ]; then
         printf 'Finished files are kept in: %s\n' "$stage" >&2
     notify -u critical "Download" "Failed - see terminal"
     exit "$status"
+fi
+
+if [ "$skipped" -gt 0 ]; then
+    warn "$skipped private or deleted video(s) skipped"
 fi
 
 fix_names "$stage"
