@@ -2,6 +2,7 @@ require('vis')
 require('more.snippets')
 require('more.keybindings')
 require('more.table')
+require('more.pencil')
 local saphir = require('more.saphir')
 
 -- saphir: which program opens which link target (first match wins,
@@ -30,6 +31,8 @@ vis.events.subscribe(vis.events.WIN_OPEN, function(win)
 	vis:command('set relativenumber')
 	vis:command('set showeof off')
 	--vis:command('set showtabs false')
+	--vis:command('set wrapcolumn 115')
+	--vis:command('set breakat " -"')
 end)
 
 local colorizer = require('more/vis-colorizer')
