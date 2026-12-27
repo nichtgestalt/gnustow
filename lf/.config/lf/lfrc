@@ -1,0 +1,43 @@
+# lf - file manager
+
+# Shell commands: stop on errors, split file lists at line breaks only
+set shell sh
+set shellopts '-eu'
+set ifs "\n"
+
+# Borders
+set drawbox
+#set borderstyle roundbox
+#set borderfmt "\033[34m"
+
+# Colours: only the 16 colours of the terminal, so lf follows its theme
+set promptfmt "\033[36;1m%d\033[0m\033[1m%f\033[0m"
+set errorfmt "\033[31;1m"
+set cursorpreviewfmt "\033[7m"
+
+# Layout
+set ratios 1:2:3
+set scrolloff 5
+set info size
+
+# Preview (the cleaner removes pictures again)
+set previewer ~/.config/lf/preview
+set cleaner ~/.config/lf/cleaner
+
+# Text opens in the editor, music and videos in mpv, the rest in the default
+# program. Several selected text files open together.
+cmd open ${{
+    case "$(file -Lb --mime-type -- "$f")" in
+        text/*|application/json|application/javascript|application/x-shellscript|application/toml|application/x-subrip|inode/x-empty)
+            ${EDITOR:-vis} $fx ;;
+        audio/*)
+            mpv --no-video -- $fx ;;
+        video/*)
+            setsid -f mpv -- $fx >/dev/null 2>&1 ;;
+        *)
+            setsid -f xdg-open "$f" >/dev/null 2>&1 ;;
+    esac
+}}
+
+# e: edit in vis, whatever the type
+map e ${{ ${EDITOR:-vis} "$f" }}

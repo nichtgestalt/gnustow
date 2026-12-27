@@ -1,0 +1,4 @@
+#!/bin/bash
+# Remove the preview picture (see preview)
+[[ -n ${KITTY_WINDOW_ID:-} && -z ${TMUX:-} ]] || exit 0
+kitten icat --clear --stdin no --transfer-mode memory </dev/null >/dev/tty 2>/dev/null

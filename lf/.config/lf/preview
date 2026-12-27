@@ -1,0 +1,88 @@
+#!/bin/bash
+# Preview for lf: preview FILE WIDTH HEIGHT X Y [MODE]
+# Pictures, videos and PDFs are shown as pictures in kitty, elsewhere as text.
+# Exit code 1 tells lf not to keep the output (needed for pictures).
+
+file=$1 width=${2:-80} height=${3:-24} x=${4:-0} y=${5:-0}
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/lf
+
+can_draw() { [[ -n ${KITTY_WINDOW_ID:-} && -z ${TMUX:-} ]]; }
+
+draw() {
+	kitten icat --stdin no --transfer-mode memory --scale-up=no \
+		--place "${width}x${height}@${x}x${y}" -- "$1" </dev/null >/dev/tty 2>/dev/null
+	exit 1
+}
+
+# thumbnail path for the file; changes when the file changes
+thumb() {
+	mkdir -p "$cache"
+	printf '%s/%s.jpg' "$cache" \
+		"$(stat -Lc '%n %s %Y' -- "$(realpath -- "$file")" | sha256sum | cut -c1-32)"
+}
+
+media_info() {
+	ffprobe -v error -show_entries \
+		format=duration,size,bit_rate:format_tags=title,artist,album,date,genre:stream_tags=title,artist,album,date,genre:stream=codec_type,codec_name,width,height \
+		-sexagesimal -of default=noprint_wrappers=1 -- "$file" </dev/null
+}
+
+text() { bat --theme=ansi --color=always --style=plain --paging=never --wrap=character \
+	--terminal-width="$width" --line-range=":$((height * 2))" -- "$file"; }
+
+mime=$(file -Lb --mime-type -- "$file")
+
+case $mime in
+image/*)
+	can_draw && draw "$file"
+	file -Lb -- "$file"
+	;;
+video/*)
+	if can_draw; then
+		t=$(thumb)
+		[[ -s $t ]] || timeout 10 ffmpeg -v error -y -ss 5 -i "$file" -frames:v 1 \
+			-vf 'scale=min(960\,iw):-2' "$t" </dev/null 2>/dev/null
+		# shorter than 5 seconds: take the first frame
+		[[ -s $t ]] || timeout 10 ffmpeg -v error -y -i "$file" -frames:v 1 \
+			-vf 'scale=min(960\,iw):-2' "$t" </dev/null 2>/dev/null
+		[[ -s $t ]] && draw "$t"
+	fi
+	media_info
+	;;
+audio/*)
+	media_info
+	;;
+application/pdf)
+	if can_draw; then
+		t=$(thumb)
+		[[ -s $t ]] || timeout 10 pdftoppm -f 1 -l 1 -singlefile -scale-to 1200 -jpeg \
+			-- "$file" "${t%.jpg}" 2>/dev/null
+		[[ -s $t ]] && draw "$t"
+	fi
+	pdftotext -l 3 -layout -- "$file" -
+	;;
+application/zip | application/x-7z-compressed | application/x-rar | application/vnd.rar | application/x-iso9660-image)
+	7z l -ba -- "$file" </dev/null | head -n 200
+	;;
+application/x-tar | application/gzip | application/x-xz | application/zstd | application/x-bzip2)
+	tar tf "$file" 2>/dev/null | head -n 200 | grep . || file -Lb -- "$file"
+	;;
+*opendocument.text | *wordprocessingml.document | application/epub+zip)
+	timeout 10 pandoc --sandbox -t plain --columns="$width" -- "$file" | head -n 200
+	;;
+text/* | application/json | application/javascript | application/toml | application/x-subrip)
+	text
+	;;
+inode/x-empty)
+	echo "(empty)"
+	;;
+*)
+	# other files that are text after all; otherwise only describe them
+	if [[ $(file -Lb --mime-encoding -- "$file") != binary ]]; then
+		text
+	else
+		file -Lb -- "$file"
+	fi
+	;;
+esac
+exit 0
