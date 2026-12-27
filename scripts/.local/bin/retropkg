@@ -517,6 +517,27 @@ def run_setup(prefix, exe, note):
     return exe
 
 
+def unpack_setup(prefix, exe, name):
+    """Unpack an InstallShield 5 archive without its 16-bit setup, which crashes
+    in Wine; returns the program, or None if the setup has to be run"""
+    data = exe.read_bytes()
+    start = int.from_bytes(data[60:64], "little")
+    cab = next((p for p in exe.parent.iterdir() if p.name.lower() == "data1.cab"), None)
+    if data[start:start + 2] != b"NE" or not cab or not shutil.which("unshield"):
+        return None
+    before = programs(prefix)
+    target = prefix / "drive_c/Games" / re.sub(r"[^\w .-]+", "", name).strip(" .")
+    target.parent.mkdir(exist_ok=True)
+    for option in ([], ["-O"]):         # -O: the older kind of compression
+        r = subprocess.run(["unshield", *option, "-d", target, "x", cab], capture_output=True,
+                           stdin=subprocess.DEVNULL)
+        if r.returncode == 0 and b"Failed" not in r.stdout + r.stderr and programs(prefix) - before:
+            return new_program(prefix, before)
+        if target.exists():
+            delete(target.relative_to(BASE))
+    return None
+
+
 def new_program(prefix, before):
     """The game among the programs that are new in a prefix, or None"""
     found = [p for p in programs(prefix) if p not in before]
@@ -676,7 +697,8 @@ def install_from_disc(ref, note):
                     download(source, setup, note, "Downloading the setup …")
                 folder = BASE / setup
             new_prefix(eid)
-            exe = run_setup(BASE / prefix, any_case(folder, game["exe"]), note)
+            exe = any_case(folder, game["exe"])
+            exe = unpack_setup(BASE / prefix, exe, game["name"]) or run_setup(BASE / prefix, exe, note)
         except BaseException:
             if (BASE / prefix).exists():
                 delete(prefix)
