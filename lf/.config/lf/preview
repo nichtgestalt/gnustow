@@ -1,30 +1,139 @@
 #!/bin/bash
 # Preview for lf: preview FILE WIDTH HEIGHT X Y [MODE]
-# Pictures, videos and PDFs are shown as pictures in kitty, elsewhere as text.
+# Pictures and PDFs are shown as pictures in kitty, elsewhere as text.
+# Videos and music show their details, in kitty with the thumbnail below them.
 # Exit code 1 tells lf not to keep the output (needed for pictures).
+# With "set preload", lf also calls this in advance with MODE "preload": then
+# thumbnails and details are only saved, so that showing them later is fast.
 
-file=$1 width=${2:-80} height=${3:-24} x=${4:-0} y=${5:-0}
+file=$1 width=${2:-80} height=${3:-24} x=${4:-0} y=${5:-0} mode=${6:-preview}
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/lf
 
 can_draw() { [[ -n ${KITTY_WINDOW_ID:-} && -z ${TMUX:-} ]]; }
 
 draw() {
+	[[ $mode == preload ]] && exit 1
 	kitten icat --stdin no --transfer-mode memory --scale-up=no \
 		--place "${width}x${height}@${x}x${y}" -- "$1" </dev/null >/dev/tty 2>/dev/null
 	exit 1
 }
 
-# thumbnail path for the file; changes when the file changes
+# thumbnail path for the file (with an optional suffix); changes when the file changes
 thumb() {
 	mkdir -p "$cache"
-	printf '%s/%s.jpg' "$cache" \
-		"$(stat -Lc '%n %s %Y' -- "$(realpath -- "$file")" | sha256sum | cut -c1-32)"
+	printf '%s/%s%s.jpg' "$cache" \
+		"$(stat -Lc '%n %s %Y' -- "$(realpath -- "$file")" | sha256sum | cut -c1-32)" "${1:-}"
 }
 
+# to_thumb OUTPUT FFMPEG-INPUT-OPTIONS...: save one picture as a small jpg;
+# it gets its final name only when it is complete
+to_thumb() {
+	local out=$1
+	shift
+	timeout 10 ffmpeg -v error -y "$@" -frames:v 1 -update 1 \
+		-vf 'scale=min(960\,iw):-2' -f image2 "$out.part" 2>/dev/null &&
+		[[ -s $out.part ]] && mv -f -- "$out.part" "$out"
+}
+
+# cover stored inside the file: as a picture stream (mp4, opus, mp3) or as an
+# attachment (mkv)
+embedded_cover() {
+	local index attached mime
+	while IFS='|' read -r index attached mime; do
+		if [[ $attached == 1 ]]; then
+			to_thumb "$1" -i "$file" -map "0:$index" </dev/null
+		elif [[ $mime == image/* ]]; then
+			timeout 10 ffmpeg -v quiet -dump_attachment:"$index" pipe:1 -i "$file" </dev/null |
+				to_thumb "$1" -i pipe:0
+		fi
+		[[ -s $1 ]] && return
+	done < <(jq -r '.streams[]? | "\(.index)|\(.disposition.attached_pic // 0)|\(.tags.mimetype // "")"' <<<"$probe")
+	return 1
+}
+
+# cover picture in the folder of the file
+folder_cover() {
+	local name picture
+	for name in cover folder front; do
+		for picture in "$(dirname -- "$file")/$name".{jpg,jpeg,png,webp}; do
+			[[ -f $picture ]] && printf "%s" "$picture" && return
+		done
+	done
+	return 1
+}
+
+# details of videos and music, one per line; music tags may be in the file or
+# in the audio stream (opus)
 media_info() {
-	ffprobe -v error -show_entries \
-		format=duration,size,bit_rate:format_tags=title,artist,album,date,genre:stream_tags=title,artist,album,date,genre:stream=codec_type,codec_name,width,height \
-		-sexagesimal -of default=noprint_wrappers=1 -- "$file" </dev/null
+	jq -r '
+		def pad: tostring | if length < 2 then "0" + . else . end;
+		def time: (tonumber | floor) as $s | ($s / 3600 | floor) as $h
+			| (if $h > 0 then "\($h):" else "" end)
+				+ ($s % 3600 / 60 | floor | pad) + ":" + ($s % 60 | pad);
+		([.streams[]? | select(.codec_type == "audio")][0] // {}) as $a
+		| ([.streams[]? | select(.codec_type == "video" and .disposition.attached_pic != 1)][0] // {}) as $v
+		| ((($a.tags // {}) + (.format.tags // {})) | with_entries(.key |= ascii_downcase)) as $t
+		| def line($name; value): value | values | tostring | select(. != "")
+			| ($name + "         ")[:9] + (split("\n")[0]);
+		line("Title"; $t.title), line("Artist"; $t.artist), line("Album"; $t.album),
+		line("Track"; $t.track // $t.tracknumber), line("Date"; $t.date), line("Genre"; $t.genre),
+		line("Length"; .format.duration | values | time),
+		line("Video"; $v | select(.width) | "\(.width)x\(.height) \(.codec_name // "?")"),
+		line("Audio"; $a.codec_name),
+		line("Bitrate"; .format.bit_rate | values | tonumber / 1000 | round | "\(.) kb/s"),
+		line("Size"; .format.size | values | tonumber / 1048576 * 10 | round / 10 | "\(.) MiB")' <<<"$probe"
+}
+
+# media TYPE: print the details and draw the thumbnail below them. Both are
+# saved; the saved details also mean that the search for a cover is done.
+media() {
+	local t='' details='' info rows
+	if can_draw; then
+		t=$(thumb -cover) details=${t%-cover.jpg}.info
+		# when the same file is being preloaded, wait for that
+		[[ -s $details ]] || { exec 9<"$file" && flock -w 15 9; }
+	fi
+	if [[ -s $details ]]; then
+		info=$(<"$details")
+	else
+		probe=$(ffprobe -v error -show_format -show_streams -of json -- "$file" </dev/null 2>/dev/null)
+		info=$(media_info)
+		[[ -n $info ]] || info=$(file -Lb -- "$file")
+		if [[ -n $t ]]; then
+			[[ -s $t ]] || embedded_cover "$t"
+			if [[ $1 == video ]]; then
+				[[ -s $t ]] || to_thumb "$t" -ss 5 -i "$file" </dev/null
+				# shorter than 5 seconds: take the first frame
+				[[ -s $t ]] || to_thumb "$t" -i "$file" </dev/null
+			fi
+			printf '%s\n' "$info" >"$details.part" && mv -f -- "$details.part" "$details"
+		fi
+	fi
+	printf '%s\n' "$info"
+	[[ -z $t || -s $t ]] || t=$(folder_cover)
+	rows=$(($(wc -l <<<"$info") + 1))
+	# too little room left for a picture
+	[[ -n $t ]] && ((height - rows >= 4)) || exit 0
+	((y += rows, height -= rows))
+	draw "$t"
+}
+
+# picture: draw it; large ones as a smaller copy, which is much faster
+picture() {
+	local t size
+	size=$(stat -Lc %s -- "$file")
+	((size > 500000)) && [[ $mime != image/gif && $mime != image/svg* ]] || draw "$file"
+	t=$(thumb -small)
+	[[ $mime == image/jpeg ]] || t=${t%.jpg}.png # may be transparent
+	if [[ ! -s $t ]]; then
+		# making the copy of a png takes longer than drawing it once
+		[[ $mode == preload || $mime == image/jpeg ]] || draw "$file"
+		timeout 20 magick -define jpeg:size=2400x2400 '-[0]' -auto-orient \
+			-thumbnail '1200x1200>' "${t##*.}:$t.part" <"$file" 2>/dev/null &&
+			mv -f -- "$t.part" "$t"
+	fi
+	[[ -s $t ]] && draw "$t"
+	draw "$file"
 }
 
 text() { bat --theme=ansi --color=always --style=plain --paging=never --wrap=character \
@@ -34,23 +143,14 @@ mime=$(file -Lb --mime-type -- "$file")
 
 case $mime in
 image/*)
-	can_draw && draw "$file"
+	can_draw && picture
 	file -Lb -- "$file"
 	;;
 video/*)
-	if can_draw; then
-		t=$(thumb)
-		[[ -s $t ]] || timeout 10 ffmpeg -v error -y -ss 5 -i "$file" -frames:v 1 \
-			-vf 'scale=min(960\,iw):-2' "$t" </dev/null 2>/dev/null
-		# shorter than 5 seconds: take the first frame
-		[[ -s $t ]] || timeout 10 ffmpeg -v error -y -i "$file" -frames:v 1 \
-			-vf 'scale=min(960\,iw):-2' "$t" </dev/null 2>/dev/null
-		[[ -s $t ]] && draw "$t"
-	fi
-	media_info
+	media video
 	;;
 audio/*)
-	media_info
+	media audio
 	;;
 application/pdf)
 	if can_draw; then

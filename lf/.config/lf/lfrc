@@ -22,6 +22,8 @@ set info size
 
 # Preview (the cleaner removes pictures again)
 set previewer ~/.config/lf/preview
+# Prepare the previews of the files around the cursor in advance
+set preload
 set cleaner ~/.config/lf/cleaner
 
 # Text opens in the editor, music and videos in mpv, the rest in the default
