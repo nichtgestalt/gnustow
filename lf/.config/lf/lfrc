@@ -7,7 +7,7 @@ set ifs "\n"
 
 # Borders
 set drawbox
-#set borderstyle roundbox
+set borderstyle roundbox
 #set borderfmt "\033[34m"
 
 # Colours: only the 16 colours of the terminal, so lf follows its theme
