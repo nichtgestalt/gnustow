@@ -31,14 +31,17 @@
 # picks the mount up by itself and shows it as a CD-ROM drive with the disc's
 # volume label. After the game the ISO is unmounted and detached again, unless
 # it was attached before.
-# Wine errors (WINEDEBUG=err+all) are written to the log; set RETRO_WINEDEBUG to change.
+# Only Wine errors are written to the log (WINEDEBUG=fixme-all): the "fixme" hints
+# can fill it with a gigabyte in one evening. To find a fault, see more with
+#   RETRO_WINEDEBUG=err+all retrogames ID
 # The prefix uses Wine's Wayland driver (registry: HKCU\Software\Wine\Drivers),
 # which scales old 640x480 fullscreen games to the whole screen.
 # Games with disc=LABEL need that original disc in the optical drive; it is
 # mounted through udisks if needed, and Wine's mount manager shows it as a
 # CD-ROM drive. Without it the game is not started and a notification asks
 # for the disc.
-# Messages and errors go to ${XDG_CACHE_HOME:-~/.cache}/retrogames.log
+# Messages and errors go to ${XDG_CACHE_HOME:-~/.cache}/retrogames.log. If it is
+# larger than 5 MB at the start, only the last 1 MB is kept.
 
 set -eu
 
@@ -47,6 +50,10 @@ base=${RETRO_DIR:-$HOME/Projekte/Spiele}
 library=$base/library
 log="${XDG_CACHE_HOME:-$HOME/.cache}/$name.log"
 mkdir -p "${log%/*}"
+if [ -n "$(find "$log" -size +5M 2>/dev/null)" ]; then
+    # written back into the same file: a game that is running may have it open
+    tail -c 1M "$log" >"$log.old" && cat "$log.old" >"$log"
+fi
 exec 2>>"$log"
 printf '\n[%s] %s %s\n' "$(date '+%F %T')" "$0" "$*" >&2
 
@@ -171,7 +178,7 @@ run_game() {
     printf 'start %s: %s/%s\n' "$title" "$dir" "$exe" >&2
     (
         cd "$dir" &&
-            WINEPREFIX=$prefix WINEDEBUG=${RETRO_WINEDEBUG:-err+all} \
+            WINEPREFIX=$prefix WINEDEBUG=${RETRO_WINEDEBUG:-fixme-all} \
             WINEDLLOVERRIDES=$overrides \
             wine "$exe"
     ) >/dev/null 2>>"$log" || rc=$?
