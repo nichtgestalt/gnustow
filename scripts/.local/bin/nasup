@@ -10,7 +10,8 @@
 
 Local files are never changed or deleted. On the server nothing is deleted or
 overwritten: a file that is different there is left alone and only listed.
-Hidden files and unfinished downloads are skipped.
+Hidden files and unfinished downloads are skipped. With --quiet the server is
+not asked at all if no local file has changed since everything was uploaded.
 
 Uses the access that ncsync saved in the keyring.
 Settings are private and not part of the dotfiles: ~/.config/nas.conf
@@ -19,7 +20,7 @@ Settings are private and not part of the dotfiles: ~/.config/nas.conf
       "/Music:$HOME/Musik"
   )
 """
-import base64, fcntl, http.client, json, os, ssl, subprocess, sys, time
+import base64, fcntl, hashlib, http.client, json, os, ssl, subprocess, sys, time
 import unicodedata, urllib.parse
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -124,6 +125,21 @@ def local_folders(top):
             yield Path(folder), [f for f in files if (Path(folder) / f).is_file()]
 
 
+def fingerprint(pairs):
+    """Changes with every new, changed, renamed or deleted local file."""
+    digest = hashlib.sha256()
+    for remote, local in pairs:
+        digest.update(f"{remote}\0{local}\0{local.is_dir()}\0".encode())
+        for folder, files in local_folders(local):
+            for name in files:
+                try:
+                    st = (folder / name).stat()
+                except FileNotFoundError:       # deleted just now
+                    continue
+                digest.update(os.fsencode(folder / name) + f"\0{st.st_size}\0{st.st_mtime_ns}\0".encode())
+    return digest.hexdigest()
+
+
 def upload(server, path, target):
     """Returns True, or False if the file has to wait for the next run."""
     old = path.stat()
@@ -143,8 +159,8 @@ def upload(server, path, target):
 
 
 def run(server, pairs, again, dry, seen):
-    """One pass, returns (uploaded, different, gone, errors)."""
-    done, different, gone, errors = [], [], [], []
+    """One pass, returns (uploaded, different, gone, errors, waiting)."""
+    done, different, gone, errors, waiting = [], [], [], [], []
     for remote, local in pairs:
         if not local.is_dir():
             errors.append(f"{local} does not exist")
@@ -181,9 +197,11 @@ def run(server, pairs, again, dry, seen):
                         print(f"uploaded {target}", flush=True)
                         done.append(target)
                         seen.add(target)
+                    else:
+                        waiting.append(target)
                 except (Problem, FileNotFoundError) as err:
                     errors.append(str(err))
-    return done, different, gone, errors
+    return done, different, gone, errors, waiting
 
 
 def popup(text, critical=False):
@@ -201,18 +219,25 @@ def main():
     fcntl.flock(lock, fcntl.LOCK_EX)
     if quiet and metered():
         return
-    last, known = STATE / "problem", STATE / "seen.json"
+    last, known, complete = STATE / "problem", STATE / "seen.json", STATE / "complete"
     seen = set(json.loads(known.read_text())) if known.exists() else set()
     total, different, gone, problem, offline = [], [], [], "", False
     try:
         url, login, pairs = read_conf()
+        state = f"{url} {login} {fingerprint(pairs)}"
+        if quiet and not again and complete.exists() and complete.read_text() == state:
+            print("no new files")
+            return
         server = Server(url, login)
         while True:  # until nothing new appeared during the upload
-            done, different, gone, errors = run(server, pairs, again, dry, seen)
+            state = f"{url} {login} {fingerprint(pairs)}"   # before the pass: later changes count as new
+            done, different, gone, errors, waiting = run(server, pairs, again, dry, seen)
             total += done
             if errors:
                 problem = "\n".join(errors[:3])
             if dry or errors or not done:
+                if not (dry or errors or waiting):
+                    complete.write_text(state)
                 break
     except Offline as err:
         problem, offline = str(err), True
