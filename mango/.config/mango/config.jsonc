@@ -115,7 +115,8 @@
 			"day":    "󰖙",
 			"dusk":   "󰖚",
 			"night":  "󰖔",
-			"paused": "󰖙"
+			"manual": "󱩌",
+			"paused": "󱩍"
                 },
                 "on-click": "sh ~/.local/bin/nightlight toggle"
 	},

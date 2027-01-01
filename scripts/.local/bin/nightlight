@@ -2,13 +2,18 @@
 # nightlight - warm screen colors in the evening, driven by the clock
 #
 #   nightlight watch     run in the background, switch phases on time
-#   nightlight toggle    pause / resume the night light
+#   nightlight toggle    switch by hand until the next phase starts:
+#                        by day warm colors on, in the evening off
 #   nightlight status    print the current state as JSON for waybar
 #
 # Phases:
-#   day     from day_start   to dusk_start    wlsunset is off
+#   day     from day_start   to dusk_start    normal colors
 #   dusk    from dusk_start  to night_start   temp_dusk
 #   night   from night_start to day_start     temp_night
+#
+# States: the phases above, and when switched by hand:
+#   manual  warm colors by day (temp_dusk)
+#   paused  normal colors in the evening or at night
 
 # ----- Settings -----
 dusk_start="19:00"
@@ -18,16 +23,18 @@ day_start="07:00"
 temp_dusk=4500
 temp_night=3500
 
-# how often the clock is checked (seconds)
-check_interval=60
+# how often the clock and the monitors are checked (seconds)
+check_interval=15
 
 # must match "signal" of custom/nightlight in waybar
 waybar_signal=8
 
 runtime_dir="${XDG_RUNTIME_DIR:-/tmp}"
-phase_file="$runtime_dir/nightlight.phase"
-pause_file="$runtime_dir/nightlight.paused"
+state_file="$runtime_dir/nightlight.state"
+override_file="$runtime_dir/nightlight.override"
 lock_file="$runtime_dir/nightlight.lock"
+apply_lock_file="$runtime_dir/nightlight.apply.lock"
+log_file="${XDG_STATE_HOME:-$HOME/.local/state}/nightlight.log"
 
 
 # ##### Helpers #####
@@ -52,12 +59,50 @@ current_phase() {
     fi
 }
 
-is_paused() {
-    [ -f "$pause_file" ]
+# When does the next phase start? (seconds since 1970)
+next_change() {
+    now=$(date +%s)
+    next=""
+    for start in "$dusk_start" "$night_start" "$day_start"; do
+        t=$(date -d "today $start" +%s)
+        [ "$t" -gt "$now" ] || t=$(date -d "tomorrow $start" +%s)
+        if [ -z "$next" ] || [ "$t" -lt "$next" ]; then next=$t; fi
+    done
+    echo "$next"
+}
+
+# The override file holds the time until which the manual switch is valid
+is_overridden() {
+    until=$(cat "$override_file" 2>/dev/null)
+    [ "$(date +%s)" -lt "${until:-0}" ]
+}
+
+current_state() {
+    phase=$(current_phase)
+    if ! is_overridden; then
+        echo "$phase"
+    elif [ "$phase" = day ]; then
+        echo manual
+    else
+        echo paused
+    fi
+}
+
+# Changes when a monitor is plugged in, unplugged or switched on or off
+monitors() {
+    for f in /sys/class/drm/card*-*/enabled; do
+        [ "$(cat "$f" 2>/dev/null)" = enabled ] || continue
+        name=${f%/enabled}
+        printf '%s ' "${name##*/}"
+    done
 }
 
 refresh_waybar() {
     pkill -RTMIN+"$waybar_signal" -x waybar
+}
+
+log() {
+    echo "$(date '+%F %T')  $*" >> "$log_file"
 }
 
 
@@ -69,26 +114,43 @@ stop_wlsunset() {
 
 # wlsunset has no "fixed temperature" option.
 # High and low temperature 1 K apart keep the color constant.
+# 8>&- 9>&-: wlsunset must not keep our locks
 start_wlsunset() {
     temp=$1
     wlsunset -t "$temp" -T "$((temp + 1))" -S 06:00 -s 18:00 \
-        > /dev/null 2>&1 &
+        > /dev/null 2>&1 8>&- 9>&- &
 }
 
-# $2 = "quiet": do not signal waybar (see watch_clock)
-apply_phase() {
-    phase=$1
+# Ending wlsunset should restore the normal colors, but the screen was once
+# still warm afterwards. So set normal colors explicitly first.
+reset_colors() {
+    start_wlsunset 6499
+    sleep 1
     stop_wlsunset
-
-    case $phase in
-        dusk)  start_wlsunset "$temp_dusk" ;;
-        night) start_wlsunset "$temp_night" ;;
-        day)   ;;
-    esac
-
-    echo "$phase" > "$phase_file"
-    [ "${2:-}" = quiet ] || refresh_waybar
 }
+
+# Set the colors for the current state.
+#   $1  reason, for the log
+#   $2  "quiet": do not signal waybar (see watch_clock)
+# Runs in a subshell with a lock, so that a click and the watcher do not mix.
+apply_state() (
+    exec 8> "$apply_lock_file"
+    flock 8
+
+    state=$(current_state)
+    if pgrep -x wlsunset > /dev/null; then before=running; else before="not running"; fi
+    log "$1: $state, monitors: $(monitors), wlsunset was $before"
+
+    echo "$state" > "$state_file"
+    [ "${2:-}" = quiet ] || refresh_waybar
+
+    stop_wlsunset
+    case $state in
+        dusk|manual) start_wlsunset "$temp_dusk" ;;
+        night)       start_wlsunset "$temp_night" ;;
+        day|paused)  reset_colors ;;
+    esac
+)
 
 
 # ##### Commands #####
@@ -101,56 +163,55 @@ watch_clock() {
         exit 1
     fi
 
-    last_phase=""
+    # The first state is applied without signalling waybar: at login
+    # mango starts waybar and this watcher at the same moment. Until
+    # waybar has set up its signal handler, SIGRTMIN+8 terminates it
+    # (default action), and the bar silently disappears. Waybar reads
+    # the status itself when it starts, so the signal is not needed.
+    last_monitors=$(monitors)
+    apply_state start quiet
+    last_check=$(date +%s)
+
     while true; do
-        if is_paused; then
-            phase=day
-        else
-            phase=$(current_phase)
-        fi
-
-        if [ "$phase" != "$last_phase" ]; then
-            # The first phase is applied without signalling waybar: at login
-            # mango starts waybar and this watcher at the same moment. Until
-            # waybar has set up its signal handler, SIGRTMIN+8 terminates it
-            # (default action), and the bar silently disappears. Waybar reads
-            # the status itself when it starts, so the signal is not needed.
-            if [ -z "$last_phase" ]; then
-                apply_phase "$phase" quiet
-            else
-                apply_phase "$phase"
-            fi
-            last_phase=$phase
-        fi
-
         sleep "$check_interval"
+        time=$(date +%s)
+        new_monitors=$(monitors)
+
+        # sleep stands still during suspend, the clock does not
+        if [ "$((time - last_check))" -gt "$((check_interval + 5))" ]; then
+            apply_state "after suspend"
+        elif [ "$new_monitors" != "$last_monitors" ]; then
+            apply_state "monitors changed"
+        elif [ "$(current_state)" != "$(cat "$state_file")" ]; then
+            apply_state "new phase"
+        fi
+
+        last_monitors=$new_monitors
+        last_check=$(date +%s)
     done
 }
 
-toggle_pause() {
-    if is_paused; then
-        rm -f "$pause_file"
-        apply_phase "$(current_phase)"
+toggle() {
+    if is_overridden; then
+        echo 0 > "$override_file"
     else
-        touch "$pause_file"
-        apply_phase day
+        next_change > "$override_file"
     fi
+    apply_state click
 }
 
 print_status() {
-    phase=$(current_phase)
-
-    if is_paused; then
-        state=paused
-    else
-        state=$phase
-    fi
+    state=$(current_state)
 
     case $state in
         day)    tooltip="Night light: off (day)" ;;
         dusk)   tooltip="Night light: dusk, $temp_dusk K" ;;
         night)  tooltip="Night light: night, $temp_night K" ;;
+        manual) tooltip="Night light: on by hand, $temp_dusk K" ;;
         paused) tooltip="Night light: paused" ;;
+    esac
+    case $state in
+        manual|paused) tooltip="$tooltip until $(date -d "@$(next_change)" +%H:%M)" ;;
     esac
     tooltip="$tooltip\\nDusk $dusk_start  Night $night_start  Day $day_start"
 
@@ -168,7 +229,7 @@ show_help() {
 
 case $1 in
     watch)  watch_clock ;;
-    toggle) toggle_pause ;;
+    toggle) toggle ;;
     status) print_status ;;
     *)      show_help ;;
 esac

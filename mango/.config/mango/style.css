@@ -63,6 +63,7 @@ window#waybar {
 	margin: 0px 10px;
 }
 
+#custom-nightlight.paused,
 #custom-mpv.paused {
 	color: #767676;
 }
