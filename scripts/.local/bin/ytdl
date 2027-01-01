@@ -3,7 +3,9 @@
 # ytdl - download audio (opus, split by chapters) or video with yt-dlp
 # Usage: ytdl -m URL...   music: opus, one file per chapter, playlists numbered,
 #                         artist/album picked with rofi after the download
-#        ytdl -v URL...   video: vp9/av1 + opus in mkv
+#        ytdl -v URL...   video: vp9/av1 + opus in mkv, if there is none the best
+#                         other format
+# After Ctrl-C the finished files are kept in a hidden folder, see the message.
 # Private or deleted videos in a playlist are skipped, the rest is finished
 # as usual. Before every download yt-dlp waits 5-15 s, so that YouTube is less
 # likely to block us; to switch it off, put this before the URL:
@@ -60,20 +62,28 @@ cleanup() {
 }
 
 aborted() {
-    cleanup
+    trap '' INT TERM HUP
     printf '\n\033[1;31m*** Download aborted ***\033[0m\n' >&2
+    if [ -s "$logdir/done" ]; then
+        printf '%s finished file(s) are kept in: %s\n' \
+            "$(grep -c '' "$logdir/done")" "$stage" >&2
+    else
+        cleanup
+    fi
     notify -u critical "Download" "Aborted"
     exit 130
 }
 trap aborted INT TERM HUP
 
 # Run yt-dlp with the common options. Its errors are shown as usual and also
-# written to $logdir/err, so only_skipped can look at them.
+# written to $logdir/err, so only_skipped can look at them. Every finished file
+# is listed in $logdir/done, for aborted.
 run_ytdlp() {
     mkfifo "$logdir/pipe" || return 1
     tee "$logdir/err" <"$logdir/pipe" >&2 &
     tee_pid=$!
-    yt-dlp --sleep-interval 5 --max-sleep-interval 15 "$@" 2>"$logdir/pipe"
+    yt-dlp --sleep-interval 5 --max-sleep-interval 15 \
+        --print-to-file after_move:filepath "$logdir/done" "$@" 2>"$logdir/pipe"
     rc=$?
     wait "$tee_pid"
     return "$rc"
@@ -310,8 +320,9 @@ case $mode in
         ;;
     -v)
         run_ytdlp \
-            -f "bv[vcodec^=vp9]+ba[acodec^=opus]/bv[vcodec^=av01]+ba[acodec^=opus]" \
+            -f "bv[vcodec^=vp9]+ba[acodec^=opus]/bv[vcodec^=av01]+ba[acodec^=opus]/bv*+ba/b" \
             --merge-output-format mkv \
+            --remux-video mkv \
             --embed-thumbnail \
             --embed-metadata \
             -P "$stage" \

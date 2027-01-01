@@ -22,6 +22,7 @@ yt-dlp() (
     printf '%s\n' "$@" >"$HOME/args"
     while [ "$#" -gt 0 ]; do
         [ "$1" = -P ] && stage=$2
+        [ "$1" = after_move:filepath ] && finished=$2
         shift
     done
     for n in $tracks; do
@@ -30,8 +31,10 @@ yt-dlp() (
         cp "$WORK/silence.opus" "$song.opus"
         printf '{"id":"id%s","title":"Song %s","playlist_id":"P","playlist_title":"My List","playlist_index":%s,"n_entries":3}\n' \
             "$n" "$n" "$n" >"$song/chapters.info.json"
+        printf '%s\n' "$song.opus" >>"$finished"
     done
     [ -n "$video" ] && : >"$stage/$video"
+    [ -n "$abort" ] && kill -INT "$ytdl_pid"      # like Ctrl-C
     [ -z "$errors" ] && exit 0
     printf '%s\n' "$errors" >&2
     exit 1
@@ -48,7 +51,7 @@ start() {
     home="$WORK/$name"
     mkdir -p "$home"
     ( unset DISPLAY WAYLAND_DISPLAY    # no rofi
-      HOME=$home
+      HOME=$home ytdl_pid=$BASHPID
       set -- "$@"
       . "$YTDL" ) >"$home/output" 2>&1
     status=$?
@@ -81,7 +84,7 @@ sys.exit(OggOpus(sys.argv[1])["tracknumber"] != [sys.argv[2]])' "$home/Musik/$1"
 
 # --- tests ---
 
-tracks='1 2 3' errors='' video=''
+tracks='1 2 3' errors='' video='' abort=''
 start playlist -m URL
 check 'succeeds' succeeded
 check 'files are renamed and moved' music './my_list/01_song_1.opus ./my_list/02_song_2.opus ./my_list/03_song_3.opus '
@@ -122,6 +125,18 @@ tracks='' video='My Film.mkv' errors=''
 start video -v URL
 check 'succeeds' succeeded
 check 'goes to Videos' test -e "$home/Videos/my_film.mkv"
+
+tracks='1 2' video='' abort=1
+start abort -m URL
+check 'fails' gave_error
+check 'finished songs are kept' kept
+check 'says how many' says '2 finished file'
+
+tracks=''
+start abort_first -m URL
+check 'fails' gave_error
+check 'no temporary folder left' no_leftovers
+abort=''
 
 start no_url -m
 check 'fails and shows the usage' says '^Usage:'
